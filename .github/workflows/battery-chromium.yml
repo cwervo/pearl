@@ -1,0 +1,51 @@
+# The long job of the information battery: what a Chromium //content source build costs on a free runner.
+# Kept apart from battery.yml so that pushes to other spikes neither restart nor cancel a six hour run.
+# See spikes/chromium-build-probe/REPORT.md. Collect the data with ci/battery/scrape.sh.
+name: battery-chromium
+on:
+  push:
+    branches: ['ac/**']
+    paths: ['.github/workflows/battery-chromium.yml', 'spikes/chromium-build-probe/**', '!spikes/chromium-build-probe/**/*.md', '!spikes/chromium-build-probe/results/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: battery-chromium-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        run: node ci/battery/plan.mjs --only chromium-build-probe
+  spike:
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    name: ${{ matrix.spike }} / ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.jobTimeout }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run ${{ matrix.spike }} (${{ matrix.name }})
+        timeout-minutes: ${{ matrix.timeout }}
+        env:
+          SPIKE_ENV: ${{ matrix.env }}
+          SPIKE: ${{ matrix.spike }}
+        run: OUT_DIR="$RUNNER_TEMP/out" bash ci/battery/run-spike.sh "$SPIKE" "$SPIKE_ENV"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spike-${{ matrix.spike }}-${{ matrix.name }}
+          path: ${{ runner.temp }}/out
+          include-hidden-files: true
+          retention-days: 30
