@@ -1,0 +1,16 @@
+Pearl patch 0001 (spike stub): make content_shell link the //gadget kernel overlay.
+
+This is the only edit outside //gadget that the chromium-build-probe spike needs, and it counts
+against the 25-patch cap in budgets.json (BUILD-1). Written against Chromium 159.0.8154.58.
+Apply from the src directory with: patch -p1 --forward < 0001-content-shell-depends-on-gadget.patch
+
+--- a/content/shell/BUILD.gn
++++ b/content/shell/BUILD.gn
+@@ -332,6 +332,7 @@
+     "//base",
+     "//base:base_static",
+     "//base:i18n",
++    "//gadget",
+     "//components/cdm/renderer",
+     "//components/custom_handlers",
+     "//components/custom_handlers:test_support",
