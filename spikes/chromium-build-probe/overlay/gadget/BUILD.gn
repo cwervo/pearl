@@ -1,0 +1,11 @@
+# Pearl kernel overlay: the one compiled component the fork adds (SPEC "Architecture").
+# This is a stub for the chromium-build-probe spike. It exists to prove that `gn gen` accepts an
+# overlay directory dropped into the tree and to measure what a one-file kernel rebuild costs.
+
+source_set("gadget") {
+  sources = [
+    "gadget_kernel.cc",
+    "gadget_kernel.h",
+  ]
+  deps = [ "//base" ]
+}

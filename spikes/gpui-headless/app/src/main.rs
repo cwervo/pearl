@@ -13,7 +13,7 @@ fn main() {
             WindowOptions { window_bounds: Some(WindowBounds::Windowed(bounds)), ..Default::default() },
             |_, cx| cx.new(|_| Hello),
         )
-        .unwrap();
+        .detach();
         cx.activate(true);
     });
 }
