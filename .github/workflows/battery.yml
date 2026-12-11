@@ -1,0 +1,39 @@
+# Overnight information battery. Each job records data as JSON and uploads it as an artifact;
+# nothing here gates merges. See spikes/README.md for what each job measures.
+name: battery
+on:
+  push:
+    branches: ['ac/**']
+    paths: ['.github/workflows/battery.yml', 'spikes/**', 'ci/battery/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: battery-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  runner-info:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-22.04]
+    steps:
+      - name: Record what a free runner offers
+        run: |
+          mkdir -p out
+          {
+            echo "## runner ${{ matrix.os }}"
+            echo '```'
+            nproc; free -g | sed -n 2p; df -h / /mnt 2>/dev/null
+            grep -m1 'model name' /proc/cpuinfo
+            ls /dev/fuse /dev/kvm /dev/dri 2>&1
+            which Xvfb xvfb-run xdotool vulkaninfo fusermount3 mold clang cargo node 2>&1
+            cargo --version; node --version; clang --version | head -1
+            echo '```'
+          } | tee out/runner-info.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runner-info-${{ matrix.os }}
+          path: out
