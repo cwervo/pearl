@@ -1,0 +1,16 @@
+[package]
+name = "pearl-cef-host"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "pearl-cef-host"
+path = "src/main.rs"
+
+[dependencies]
+cef = { version = "=158.1.0", default-features = false, features = ["sandbox"] }
+
+[profile.release]
+opt-level = 2
+debug = 0
