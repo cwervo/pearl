@@ -1,0 +1,6 @@
+# Build products, downloads and per-run output stay out of git; results/ and REPORT.md are kept.
+.work/
+target/
+node_modules/
+out/
+*.log
