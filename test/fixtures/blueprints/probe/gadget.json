@@ -1,0 +1,1 @@
+{ "name": "probe", "client": "client.html", "worker": "worker.js" }

@@ -1,0 +1,156 @@
+{
+ "results": {
+  "same thread, MessageChannel": {
+   "tiny": {
+    "p50": 17,
+    "p95": 39,
+    "p99": 89,
+    "mean": 23
+   },
+   "echo4k": {
+    "p50": 12,
+    "p95": 18,
+    "p99": 68,
+    "mean": 14
+   }
+  },
+  "worker thread, MessagePort": {
+   "tiny": {
+    "p50": 53,
+    "p95": 93,
+    "p99": 490,
+    "mean": 73
+   },
+   "echo4k": {
+    "p50": 51,
+    "p95": 93,
+    "p99": 176,
+    "mean": 61
+   }
+  },
+  "own process, direct pipe": {
+   "tiny": {
+    "p50": 36,
+    "p95": 130,
+    "p99": 429,
+    "mean": 67
+   },
+   "echo4k": {
+    "p50": 32,
+    "p95": 88,
+    "p99": 267,
+    "mean": 50
+   }
+  },
+  "own process, via broker relay": {
+   "tiny": {
+    "p50": 105,
+    "p95": 198,
+    "p99": 1082,
+    "mean": 143
+   },
+   "echo4k": {
+    "p50": 123,
+    "p95": 225,
+    "p99": 395,
+    "mean": 137
+   }
+  },
+  "workerd, WebSocket on TCP loopback": {
+   "tiny": {
+    "p50": 76,
+    "p95": 183,
+    "p99": 438,
+    "mean": 97
+   },
+   "echo4k": {
+    "p50": 90,
+    "p95": 160,
+    "p99": 355,
+    "mean": 104
+   }
+  },
+  "workerd, WebSocket on unix socket": {
+   "tiny": {
+    "p50": 38,
+    "p95": 111,
+    "p99": 238,
+    "mean": 56
+   },
+   "echo4k": {
+    "p50": 78,
+    "p95": 124,
+    "p99": 277,
+    "mean": 95
+   }
+  },
+  "workerd dynamic worker, unix socket": {
+   "tiny": {
+    "p50": 67,
+    "p95": 109,
+    "p99": 212,
+    "mean": 75
+   },
+   "echo4k": {
+    "p50": 102,
+    "p95": 152,
+    "p99": 341,
+    "mean": 116
+   }
+  },
+  "workerd dynamic worker, via broker relay": {
+   "tiny": {
+    "p50": 143,
+    "p95": 296,
+    "p99": 1175,
+    "mean": 185
+   },
+   "echo4k": {
+    "p50": 240,
+    "p95": 505,
+    "p99": 776,
+    "mean": 284
+   }
+  },
+  "workerd, HTTP batch per call": {
+   "tiny": {
+    "p50": 1269,
+    "p95": 2316,
+    "p99": 6269,
+    "mean": 1437
+   }
+  }
+ },
+ "cold": {
+  "workerd: new dynamic worker (new isolate), ms": {
+   "p50": 13.9,
+   "p95": 17.7,
+   "p99": 18.7,
+   "mean": 13.9
+  },
+  "workerd: reconnect to loaded worker, ms": {
+   "p50": 1.8,
+   "p95": 4.6,
+   "p99": 7.6,
+   "mean": 2.1
+  },
+  "worker thread spawn, ms": {
+   "p50": 48.4,
+   "p95": 56.4,
+   "p99": 56.4,
+   "mean": 48.7
+  },
+  "node process spawn, ms": {
+   "p50": 65.5,
+   "p95": 69.7,
+   "p99": 69.7,
+   "mean": 60.9
+  },
+  "workerd process spawn, ms": {
+   "p50": 35.7,
+   "p95": 48.3,
+   "p99": 48.3,
+   "mean": 36.9
+  }
+ }
+}

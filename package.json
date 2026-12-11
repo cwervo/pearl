@@ -1,0 +1,15 @@
+{
+  "name": "pearl",
+  "private": true,
+  "type": "module",
+  "description": "Pearl: a Gadget-native Chromium fork. Spec, conformance suite and benchmarks.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test \"test/meta/*.test.mjs\" test/budgets/patch-cap.test.mjs",
+    "test:spec": "node --test \"test/spec/*.test.mjs\" test/budgets/build.test.mjs",
+    "test:perf": "node --test test/budgets/latency.test.mjs",
+    "bench": "node bench/bench.mjs",
+    "spec:index": "node scripts/requirements-index.mjs"
+  },
+  "devDependencies": { "capnweb": "*", "workerd": "*", "ws": "^8" }
+}

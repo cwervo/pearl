@@ -1,0 +1,9 @@
+// The exfiltration tests are only as good as the sinks, so the sinks are tested against real traffic.
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import net from 'node:net'; import dgram from 'node:dgram';
+import { startSinks, outcome } from '../harness/index.mjs';
+test('the HTTP sink records a request', async () => { const s = await startSinks(); try { await fetch(s.http + '/x'); assert.deepEqual(s.hits(), [{ kind: 'http', method: 'GET', url: '/x' }]); } finally { await s.close(); } });
+test('the TCP sink records a connection', async () => { const s = await startSinks(); try { await new Promise(r => net.connect(s.tcpPort, s.host).on('close', r).on('error', r)); assert.equal(s.hits()[0].kind, 'tcp'); } finally { await s.close(); } });
+test('the UDP sink records a datagram', async () => { const s = await startSinks(); try { const u = dgram.createSocket('udp4'); await new Promise(r => u.send('stun?', s.udpPort, s.host, r)); await new Promise(r => setTimeout(r, 100)); u.close(); assert.equal(s.hits()[0].kind, 'udp'); } finally { await s.close(); } });
+test('the WebSocket sink records an upgrade attempt', async () => { const s = await startSinks(); try { await new Promise(r => { const w = new WebSocket(s.ws + '/w'); w.onerror = w.onclose = r; }); assert.equal(s.hits()[0].kind, 'upgrade'); } finally { await s.close(); } });
+test('reset clears recorded hits', async () => { const s = await startSinks(); try { await fetch(s.http + '/x'); s.reset(); assert.deepEqual(s.hits(), []); } finally { await s.close(); } });
+test('outcome reports blocked for a rejection and for a hang', async () => { assert.equal(await outcome(Promise.reject(new Error('no'))), 'blocked'); assert.equal(await outcome(new Promise(() => {}), 50), 'blocked'); assert.equal(await outcome(Promise.resolve(1)), 'reached'); });

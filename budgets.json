@@ -1,0 +1,11 @@
+{
+  "patchCapOutsideGadget": 25,
+  "build": { "gadgetReloadSeconds": 1, "kernelIncrementalSeconds": 60, "pinBumpWarmCacheMinutes": 20 },
+  "latency": {
+    "note": "Proposed budgets. Round trips in microseconds for one small Cap'n Web call; cold start in milliseconds.",
+    "intraInstanceP50Us": 150,
+    "brokeredP50Us": 300,
+    "brokeredP99Us": 3000,
+    "instanceColdStartP50Ms": 50
+  }
+}
