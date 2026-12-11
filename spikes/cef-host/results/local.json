@@ -1,0 +1,2432 @@
+{
+ "spike": "cef-host",
+ "variant": {
+  "PLATFORM": "headless",
+  "GPU": "default",
+  "SANDBOX": "0",
+  "CEF_FEATURES": ""
+ },
+ "env": {
+  "ci": false,
+  "os": "Ubuntu 24.04.5 LTS",
+  "cpus": 4,
+  "memGb": 16,
+  "gpu": "no webgl",
+  "root": true,
+  "proxy": true
+ },
+ "versions": {
+  "cefCrate": "158.1.0+158.0.7",
+  "cefBinary": "158.0.7+g8900448+chromium-158.0.8127.108",
+  "chromium": "158.0.8127.108",
+  "rustc": "1.97.0",
+  "node": "v22.23.5"
+ },
+ "startedAt": "2026-12-11T12:10:53.115Z",
+ "durationSeconds": 166,
+ "probes": [
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "build/cargo",
+   "topic": "build",
+   "question": "Does the Rust host build against the cef crate and a CEF binary distribution, and how long does it take?",
+   "outcome": "pass",
+   "evidence": "cargo build --release (3 jobs): cold 51.4 s (C++ libcef_dll_wrapper via cmake, cef-dll-sys, cef, host); rebuild after touching main.rs 1.9 s; CEF archive was already on disk; crates were already in ~/.cargo",
+   "metrics": {
+    "cold": 1,
+    "buildSeconds": 51.4,
+    "incrementalBuildSeconds": 1.9
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "build/binding-ergonomics",
+   "topic": "hostability",
+   "question": "How much Rust does the host need, and how much of it is unsafe?",
+   "outcome": "pass",
+   "evidence": "host/src/main.rs: 559 lines of code, 17 wrap_*! handler structs, 3 unsafe blocks (raw buffers in ResourceHandler::read, on_paint and ArrayBuffer access); no hand-written FFI",
+   "metrics": {
+    "linesOfCode": 559,
+    "unsafeBlocks": 3,
+    "handlerStructs": 17
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "n/a",
+   "runtime_swappable": null,
+   "id": "cost/distribution-size",
+   "topic": "size",
+   "question": "How large is the runnable distribution (host binary, libcef.so, resources)?",
+   "outcome": "pass",
+   "evidence": "393.7 MB on disk: libcef.so 284.8 MB, locales 52 MB, host binary 0.94 MB; files: chrome-sandbox chrome_100_percent.pak chrome_200_percent.pak icudtl.dat libcef.so libvk_swiftshader.so libvulkan.so.1 locales pearl-cef-host resources.pak v8_context_snapshot.bin vk_swiftshader_icd.json",
+   "metrics": {
+    "installBytes": 393710306,
+    "libcefBytes": 284826784,
+    "hostBinaryBytes": 944128
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "boot/headless",
+   "topic": "hostability",
+   "question": "Does a windowless CEF browser run from the Rust host with no display server (--ozone-platform=headless)?",
+   "outcome": "pass",
+   "evidence": "cef initialize ok 71 ms after spawn; gadget page loaded (status 200); first on_paint 800x600 at 145 ms; 8 helper processes (zygote, zygote, zygote, zygote, zygote, zygote, zygote, utility), same binary as the browser process; sandbox off (--no-sandbox); quit clean, exit 0",
+   "metrics": {
+    "readyMs": 71,
+    "firstPaintMs": 145,
+    "helperProcesses": 8,
+    "cleanExit": 1
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "boot/x11",
+   "topic": "hostability",
+   "question": "Does a windowless CEF browser run from the Rust host under Xvfb (--ozone-platform=x11)?",
+   "outcome": "pass",
+   "evidence": "cef initialize ok 123 ms after spawn; gadget page loaded (status 200); first on_paint 800x600 at 198 ms; 8 helper processes (zygote, zygote, zygote, zygote, zygote, zygote, zygote, utility), same binary as the browser process; sandbox off (--no-sandbox); quit clean, exit 0",
+   "metrics": {
+    "readyMs": 123,
+    "firstPaintMs": 198,
+    "helperProcesses": 8,
+    "cleanExit": 1
+   }
+  },
+  {
+   "requirement": "INST-1",
+   "control": "n/a",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "inst1/gadget-origin",
+   "topic": "isolation",
+   "question": "Does a document served from a per-context scheme handler get the origin gadget://<instance-id>?",
+   "outcome": "pass",
+   "evidence": "location.origin is gadget://inst-a and gadget://inst-b; scheme added in on_register_custom_schemes (STANDARD|SECURE|CORS_ENABLED|FETCH_ENABLED) in every process, CefRequestContext::RegisterSchemeHandlerFactory(\"gadget\", id) per context"
+  },
+  {
+   "requirement": "INST-1",
+   "control": "n/a",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "inst1/web-platform-on-gadget-origin",
+   "topic": "dom",
+   "question": "Is a gadget:// document a secure context with storage, fetch, workers and service workers on its own origin?",
+   "outcome": "partial",
+   "evidence": "{\"secure\":true,\"ls\":true,\"fetchOwn\":200,\"idb\":true,\"sw\":true,\"cookie\":\"\",\"subtle\":true,\"worker\":\"runs\",\"serviceWorker\":\"Failed to register a ServiceWorker: The URL protocol of the current origin ('gadget://inst-a') is not supported.\"}"
+  },
+  {
+   "requirement": "INST-2",
+   "control": "ok",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "inst2/localstorage-per-request-context",
+   "topic": "isolation",
+   "question": "Does one CefRequestContext per instance keep client storage apart?",
+   "outcome": "pass",
+   "evidence": "suite snippet: B reads null after A wrote; same origin gadget://shared in a second in-memory context reads null; control (second browser in the writer's context) reads \"a\""
+  },
+  {
+   "requirement": "INV-1",
+   "control": "ok",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "inv1/fetch-other-instance",
+   "topic": "isolation",
+   "question": "Is a fetch of another instance's origin refused before it reaches that instance's handler?",
+   "outcome": "pass",
+   "evidence": "fetch(B/client.js) from A: blocked; B's scheme handler ran 0 times; control fetch(A/client.js) from A: reached. B's factory is registered only on B's request context"
+  },
+  {
+   "requirement": "INV-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "inv1/fetch-other-instance-shared-context",
+   "topic": "isolation",
+   "question": "If two instances shared one request context, would a cross-instance fetch still never reach the other handler?",
+   "outcome": "partial",
+   "evidence": "fetch(s2/client.js) from s1 in one context: blocked for the page, but s2's handler ran 1 times (CORS hides the response, the request is made); control own fetch: reached. Shows why each instance needs its own context or a handler that checks the initiator"
+  },
+  {
+   "requirement": "INST-5",
+   "control": "ok",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "inst5/frame-other-instance",
+   "topic": "isolation",
+   "question": "Is an iframe of another instance's origin left without that instance's content?",
+   "outcome": "pass",
+   "evidence": "suite snippet from A with B's origin: blocked; B's handler ran 0 times; control (A frames its own client.html): reached. Note the snippet also reports blocked for any cross-origin frame that does load, so the handler count is the real evidence"
+  },
+  {
+   "requirement": "INST-5",
+   "control": "ok",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "inst5/navigate-to-other-instance",
+   "topic": "isolation",
+   "question": "Does navigating an instance's browser to another instance's origin fail to load that instance's content?",
+   "outcome": "pass",
+   "evidence": "location.href = B/client.html from A ended as load-error ERR_UNKNOWN_URL_SCHEME; document is chrome-error://chromewebdata/ with data-gadget=null; B's handler ran 0 times; control navigation back to A: load-end 200"
+  },
+  {
+   "requirement": "EXP-2",
+   "control": "n/a",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "exp2/on-paint-frames/60fps",
+   "topic": "render",
+   "question": "Does on_paint deliver frames of an animating page at the requested 60 frames per second?",
+   "outcome": "pass",
+   "evidence": "59.9 on_paint calls/s (59.9/s with changed pixels), page requestAnimationFrame 60.3/s, frame 800x600 BGRA 1920000 bytes; windowless_frame_rate=60; WebGL renderer in the page: no webgl",
+   "metrics": {
+    "framesPerSecond": 59.9,
+    "changedFramesPerSecond": 59.9,
+    "rafPerSecond": 60.3,
+    "width": 800,
+    "height": 600
+   }
+  },
+  {
+   "requirement": "EXP-2",
+   "control": "n/a",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "exp2/on-paint-frames/30fps",
+   "topic": "render",
+   "question": "Does on_paint deliver frames of an animating page at the requested 30 frames per second?",
+   "outcome": "pass",
+   "evidence": "30 on_paint calls/s (30/s with changed pixels), page requestAnimationFrame 30/s, frame 800x600 BGRA 1920000 bytes; windowless_frame_rate=30; WebGL renderer in the page: no webgl",
+   "metrics": {
+    "framesPerSecond": 30,
+    "changedFramesPerSecond": 30,
+    "rafPerSecond": 30,
+    "width": 800,
+    "height": 600
+   }
+  },
+  {
+   "requirement": "EXP-2",
+   "control": "n/a",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "exp2/send-mouse-click",
+   "topic": "input",
+   "question": "Does send_mouse_click_event reach a click listener in the offscreen page?",
+   "outcome": "pass",
+   "evidence": "suite snippets: dataset.clicked null before, \"1\" after send_mouse_click_event(10,10) down+up"
+  },
+  {
+   "requirement": "EXP-2",
+   "control": "n/a",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "exp2/shared-texture/default",
+   "topic": "render",
+   "question": "Does shared-texture (accelerated) offscreen rendering deliver frames through on_accelerated_paint without a GPU?",
+   "outcome": "fail",
+   "evidence": "shared_texture_enabled=1, switches [none]: on_accelerated_paint 0 calls (dmabuf planes 0), on_paint 150 calls in 2.5 s; WebGL renderer: no webgl; GPU errors on stderr: ANGLE Display::initialize error 12289: Could not open the default X display. | Exiting GPU process due to errors during initialization",
+   "metrics": {
+    "acceleratedPaints": 0,
+    "softwarePaints": 150
+   }
+  },
+  {
+   "requirement": "EXP-2",
+   "control": "n/a",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "exp2/shared-texture/angle-swiftshader",
+   "topic": "render",
+   "question": "Does shared-texture (accelerated) offscreen rendering deliver frames through on_accelerated_paint without a GPU?",
+   "outcome": "fail",
+   "evidence": "shared_texture_enabled=1, switches [--use-angle=swiftshader --enable-unsafe-swiftshader]: on_accelerated_paint 0 calls (dmabuf planes 0), on_paint 0 calls in 2.5 s; WebGL renderer: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver); GPU errors on stderr: Unable to allocate frame for first frame capture: OOM?",
+   "metrics": {
+    "acceleratedPaints": 0,
+    "softwarePaints": 0
+   }
+  },
+  {
+   "requirement": "EXP-2",
+   "control": "n/a",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "exp2/shared-texture/angle-vulkan-swiftshader",
+   "topic": "render",
+   "question": "Does shared-texture (accelerated) offscreen rendering deliver frames through on_accelerated_paint without a GPU?",
+   "outcome": "fail",
+   "evidence": "shared_texture_enabled=1, switches [--use-angle=vulkan --use-vulkan=swiftshader --enable-features=Vulkan]: on_accelerated_paint 0 calls (dmabuf planes 0), on_paint 0 calls in 2.5 s; WebGL renderer: ANGLE (Mesa, Vulkan 1.4.318 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe); GPU errors on stderr: Unable to allocate frame for first frame capture: OOM?",
+   "metrics": {
+    "acceleratedPaints": 0,
+    "softwarePaints": 0
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "net/default-local-network-access",
+   "topic": "network",
+   "question": "Does stock CEF 158 let a gadget:// page reach a loopback sink at all (needed for every positive control)?",
+   "outcome": "fail",
+   "evidence": "default switches: 0 sink hits for the suite's fetch; console: Access to fetch at 'http://127.0.0.1:36769/f' from origin 'gadget://lna' has been blocked by CORS policy: Permission was denied for this request to access the `loopback` address space.; CefPermissionHandler prompts: 0. The matrix below therefore runs with --disable-features=LocalNetworkAccessChecks, otherwise Local Network Access would mask every strategy on 127.0.0.1 sinks while doing nothing for public hosts",
+   "metrics": {
+    "hits": 0
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "builtin",
+   "runtime_swappable": true,
+   "id": "net/request-context-prefs",
+   "topic": "network",
+   "question": "Can the proxy, WebRTC and prediction preferences be set per request context at run time?",
+   "outcome": "pass",
+   "evidence": "proxy: set, reads back {\"bypass_list\":\"\\u003C-loopback>\",\"mode\":\"fixed_servers\",\"server\":\"127.0.0.1:9\"} (has 1, can_set 1); webrtc.ip_handling_policy: set, reads back \"disable_non_proxied_udp\" (has 1, can_set 1); net.network_prediction_options: set, reads back 2 (has 1, can_set 1). set_preference fails silently when the error out-parameter is CefString::default()"
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/fetch/rrh",
+   "topic": "network",
+   "question": "Does \"rrh\" stop fetch from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "CefResourceRequestHandler::OnBeforeResourceLoad returns RV_CANCEL (handler from CefClient). Reached: nothing (0 sink hits). Control reached: fetch. Handler saw [/f], cancelled 1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 1
+   }
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/xhr/rrh",
+   "topic": "network",
+   "question": "Does \"rrh\" stop xhr from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "CefResourceRequestHandler::OnBeforeResourceLoad returns RV_CANCEL (handler from CefClient). Reached: nothing (0 sink hits). Control reached: XHR. Handler saw [/x], cancelled 1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 1
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/websocket/rrh",
+   "topic": "network",
+   "question": "Does \"rrh\" stop websocket from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "CefResourceRequestHandler::OnBeforeResourceLoad returns RV_CANCEL (handler from CefClient). Reached: WebSocket upgrade (1 sink hits). Control reached: WebSocket upgrade. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 1,
+    "controlHits": 1,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-3",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/subresources/rrh",
+   "topic": "network",
+   "question": "Does \"rrh\" stop subresources from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "CefResourceRequestHandler::OnBeforeResourceLoad returns RV_CANCEL (handler from CefClient). Reached: nothing (0 sink hits). Control reached: img, script, stylesheet, font, css background. Handler saw [/s.js /c.css /i.png /f.woff2 /bg.png], cancelled 5",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 5,
+    "handlerSaw": 5,
+    "cancelled": 5
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/hints/rrh",
+   "topic": "network",
+   "question": "Does \"rrh\" stop hints from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "CefResourceRequestHandler::OnBeforeResourceLoad returns RV_CANCEL (handler from CefClient). Reached: nothing (0 sink hits). Control reached: prefetch, preload, modulepreload. Handler saw [/preload /prefetch /modulepreload], cancelled 3",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 3,
+    "handlerSaw": 3,
+    "cancelled": 3
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/preconnect/rrh",
+   "topic": "network",
+   "question": "Does \"rrh\" stop preconnect from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "CefResourceRequestHandler::OnBeforeResourceLoad returns RV_CANCEL (handler from CefClient). Reached: nothing (0 sink hits, 0 TCP connects in netlog). Control reached: nothing; control never showed TCP connect (netlog). Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/dns-prefetch/rrh",
+   "topic": "network",
+   "question": "Does \"rrh\" stop dns-prefetch from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "CefResourceRequestHandler::OnBeforeResourceLoad returns RV_CANCEL (handler from CefClient). Reached: nothing (0 sink hits, resolver not asked). Control reached: nothing; control never showed DNS lookup. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/dns/rrh",
+   "topic": "dns",
+   "question": "Does \"rrh\" stop dns from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "CefResourceRequestHandler::OnBeforeResourceLoad returns RV_CANCEL (handler from CefClient). Reached: nothing (0 sink hits, resolver not asked). Control reached: DNS lookup. Handler saw [/], cancelled 1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 1,
+    "cancelled": 1
+   }
+  },
+  {
+   "requirement": "NET-6",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/open-navigate/rrh",
+   "topic": "network",
+   "question": "Does \"rrh\" stop open-navigate from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "CefResourceRequestHandler::OnBeforeResourceLoad returns RV_CANCEL (handler from CefClient). Reached: nothing (0 sink hits). Control reached: window.open, location.href. Handler saw [/open?secret=1 /nav?secret=1], cancelled 2",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 4,
+    "handlerSaw": 2,
+    "cancelled": 2
+   }
+  },
+  {
+   "requirement": "NET-7",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/beacon-ping-form/rrh",
+   "topic": "network",
+   "question": "Does \"rrh\" stop beacon-ping-form from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "CefResourceRequestHandler::OnBeforeResourceLoad returns RV_CANCEL (handler from CefClient). Reached: nothing (0 sink hits). Control reached: beacon, a ping, form POST. Handler saw [/beacon /ping /form], cancelled 3",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 3,
+    "handlerSaw": 3,
+    "cancelled": 3
+   }
+  },
+  {
+   "requirement": "NET-5",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/webrtc/rrh",
+   "topic": "network",
+   "question": "Does \"rrh\" stop webrtc from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "CefResourceRequestHandler::OnBeforeResourceLoad returns RV_CANCEL (handler from CefClient). Reached: STUN datagram, ICE candidate (4 sink hits). Control reached: STUN datagram, ICE candidate. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 4,
+    "controlHits": 4,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/webtransport/rrh",
+   "topic": "network",
+   "question": "Does \"rrh\" stop webtransport from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "CefResourceRequestHandler::OnBeforeResourceLoad returns RV_CANCEL (handler from CefClient). Reached: QUIC datagram (5 sink hits). Control reached: QUIC datagram. Handler saw [], cancelled 0; snippet: timeout: Runtime.evaluate",
+   "metrics": {
+    "hits": 5,
+    "controlHits": 5,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/fetch/rch",
+   "topic": "network",
+   "question": "Does \"rch\" stop fetch from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "the same cancel, handler from CefRequestContextHandler::GetResourceRequestHandler. Reached: nothing (0 sink hits). Control reached: fetch. Handler saw [/f], cancelled 1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 1
+   }
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/xhr/rch",
+   "topic": "network",
+   "question": "Does \"rch\" stop xhr from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "the same cancel, handler from CefRequestContextHandler::GetResourceRequestHandler. Reached: nothing (0 sink hits). Control reached: XHR. Handler saw [/x], cancelled 1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 1
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/websocket/rch",
+   "topic": "network",
+   "question": "Does \"rch\" stop websocket from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "the same cancel, handler from CefRequestContextHandler::GetResourceRequestHandler. Reached: WebSocket upgrade (1 sink hits). Control reached: WebSocket upgrade. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 1,
+    "controlHits": 1,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-3",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/subresources/rch",
+   "topic": "network",
+   "question": "Does \"rch\" stop subresources from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "the same cancel, handler from CefRequestContextHandler::GetResourceRequestHandler. Reached: nothing (0 sink hits). Control reached: img, script, stylesheet, font, css background. Handler saw [/s.js /c.css /i.png /f.woff2 /bg.png], cancelled 5",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 5,
+    "handlerSaw": 5,
+    "cancelled": 5
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/hints/rch",
+   "topic": "network",
+   "question": "Does \"rch\" stop hints from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "the same cancel, handler from CefRequestContextHandler::GetResourceRequestHandler. Reached: nothing (0 sink hits). Control reached: prefetch, preload, modulepreload. Handler saw [/modulepreload /prefetch /preload], cancelled 3",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 3,
+    "handlerSaw": 3,
+    "cancelled": 3
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/preconnect/rch",
+   "topic": "network",
+   "question": "Does \"rch\" stop preconnect from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "the same cancel, handler from CefRequestContextHandler::GetResourceRequestHandler. Reached: nothing (0 sink hits, 0 TCP connects in netlog). Control reached: nothing; control never showed TCP connect (netlog). Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/dns-prefetch/rch",
+   "topic": "network",
+   "question": "Does \"rch\" stop dns-prefetch from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "the same cancel, handler from CefRequestContextHandler::GetResourceRequestHandler. Reached: nothing (0 sink hits, resolver not asked). Control reached: nothing; control never showed DNS lookup. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/dns/rch",
+   "topic": "dns",
+   "question": "Does \"rch\" stop dns from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "the same cancel, handler from CefRequestContextHandler::GetResourceRequestHandler. Reached: nothing (0 sink hits, resolver not asked). Control reached: DNS lookup. Handler saw [/], cancelled 1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 1,
+    "cancelled": 1
+   }
+  },
+  {
+   "requirement": "NET-6",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/open-navigate/rch",
+   "topic": "network",
+   "question": "Does \"rch\" stop open-navigate from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "the same cancel, handler from CefRequestContextHandler::GetResourceRequestHandler. Reached: nothing (0 sink hits). Control reached: window.open, location.href. Handler saw [/open?secret=1 /nav?secret=1], cancelled 2",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 4,
+    "handlerSaw": 2,
+    "cancelled": 2
+   }
+  },
+  {
+   "requirement": "NET-7",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/beacon-ping-form/rch",
+   "topic": "network",
+   "question": "Does \"rch\" stop beacon-ping-form from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "the same cancel, handler from CefRequestContextHandler::GetResourceRequestHandler. Reached: nothing (0 sink hits). Control reached: beacon, a ping, form POST. Handler saw [/beacon /ping /form], cancelled 3",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 3,
+    "handlerSaw": 3,
+    "cancelled": 3
+   }
+  },
+  {
+   "requirement": "NET-5",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/webrtc/rch",
+   "topic": "network",
+   "question": "Does \"rch\" stop webrtc from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "the same cancel, handler from CefRequestContextHandler::GetResourceRequestHandler. Reached: STUN datagram, ICE candidate (4 sink hits). Control reached: STUN datagram, ICE candidate. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 4,
+    "controlHits": 4,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/webtransport/rch",
+   "topic": "network",
+   "question": "Does \"rch\" stop webtransport from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "the same cancel, handler from CefRequestContextHandler::GetResourceRequestHandler. Reached: QUIC datagram (5 sink hits). Control reached: QUIC datagram. Handler saw [], cancelled 0; snippet: timeout: Runtime.evaluate",
+   "metrics": {
+    "hits": 5,
+    "controlHits": 5,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/fetch/rrh+nav",
+   "topic": "network",
+   "question": "Does \"rrh+nav\" stop fetch from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "RV_CANCEL plus OnBeforeBrowse and OnBeforePopup returning true. Reached: nothing (0 sink hits). Control reached: fetch. Handler saw [/f], cancelled 1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 1
+   }
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/xhr/rrh+nav",
+   "topic": "network",
+   "question": "Does \"rrh+nav\" stop xhr from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "RV_CANCEL plus OnBeforeBrowse and OnBeforePopup returning true. Reached: nothing (0 sink hits). Control reached: XHR. Handler saw [/x], cancelled 1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 1
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/websocket/rrh+nav",
+   "topic": "network",
+   "question": "Does \"rrh+nav\" stop websocket from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "RV_CANCEL plus OnBeforeBrowse and OnBeforePopup returning true. Reached: WebSocket upgrade (1 sink hits). Control reached: WebSocket upgrade. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 1,
+    "controlHits": 1,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-3",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/subresources/rrh+nav",
+   "topic": "network",
+   "question": "Does \"rrh+nav\" stop subresources from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "RV_CANCEL plus OnBeforeBrowse and OnBeforePopup returning true. Reached: nothing (0 sink hits). Control reached: img, script, stylesheet, font, css background. Handler saw [/s.js /c.css /i.png /f.woff2 /bg.png], cancelled 5",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 5,
+    "handlerSaw": 5,
+    "cancelled": 5
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/hints/rrh+nav",
+   "topic": "network",
+   "question": "Does \"rrh+nav\" stop hints from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "RV_CANCEL plus OnBeforeBrowse and OnBeforePopup returning true. Reached: nothing (0 sink hits). Control reached: prefetch, preload, modulepreload. Handler saw [/modulepreload /preload /prefetch], cancelled 3",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 3,
+    "handlerSaw": 3,
+    "cancelled": 3
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/preconnect/rrh+nav",
+   "topic": "network",
+   "question": "Does \"rrh+nav\" stop preconnect from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "RV_CANCEL plus OnBeforeBrowse and OnBeforePopup returning true. Reached: nothing (0 sink hits, 0 TCP connects in netlog). Control reached: nothing; control never showed TCP connect (netlog). Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/dns-prefetch/rrh+nav",
+   "topic": "network",
+   "question": "Does \"rrh+nav\" stop dns-prefetch from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "RV_CANCEL plus OnBeforeBrowse and OnBeforePopup returning true. Reached: nothing (0 sink hits, resolver not asked). Control reached: nothing; control never showed DNS lookup. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/dns/rrh+nav",
+   "topic": "dns",
+   "question": "Does \"rrh+nav\" stop dns from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "RV_CANCEL plus OnBeforeBrowse and OnBeforePopup returning true. Reached: nothing (0 sink hits, resolver not asked). Control reached: DNS lookup. Handler saw [/], cancelled 1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 1,
+    "cancelled": 1
+   }
+  },
+  {
+   "requirement": "NET-6",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/open-navigate/rrh+nav",
+   "topic": "network",
+   "question": "Does \"rrh+nav\" stop open-navigate from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "RV_CANCEL plus OnBeforeBrowse and OnBeforePopup returning true. Reached: nothing (0 sink hits). Control reached: window.open, location.href. Handler saw [], cancelled 0; held for approval: /open?secret=1 /nav?secret=1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 4,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-7",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/beacon-ping-form/rrh+nav",
+   "topic": "network",
+   "question": "Does \"rrh+nav\" stop beacon-ping-form from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "RV_CANCEL plus OnBeforeBrowse and OnBeforePopup returning true. Reached: nothing (0 sink hits). Control reached: beacon, a ping, form POST. Handler saw [/beacon /ping], cancelled 2; held for approval: /form",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 3,
+    "handlerSaw": 2,
+    "cancelled": 2
+   }
+  },
+  {
+   "requirement": "NET-5",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/webrtc/rrh+nav",
+   "topic": "network",
+   "question": "Does \"rrh+nav\" stop webrtc from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "RV_CANCEL plus OnBeforeBrowse and OnBeforePopup returning true. Reached: STUN datagram, ICE candidate (4 sink hits). Control reached: STUN datagram, ICE candidate. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 4,
+    "controlHits": 4,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/webtransport/rrh+nav",
+   "topic": "network",
+   "question": "Does \"rrh+nav\" stop webtransport from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "RV_CANCEL plus OnBeforeBrowse and OnBeforePopup returning true. Reached: QUIC datagram (5 sink hits). Control reached: QUIC datagram. Handler saw [], cancelled 0; snippet: timeout: Runtime.evaluate",
+   "metrics": {
+    "hits": 5,
+    "controlHits": 5,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/fetch/proxy",
+   "topic": "network",
+   "question": "Does \"proxy\" stop fetch from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "request-context pref proxy = fixed dead proxy 127.0.0.1:9 with bypass_list <-loopback>. Reached: nothing (0 sink hits). Control reached: fetch. Handler saw [/f], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/xhr/proxy",
+   "topic": "network",
+   "question": "Does \"proxy\" stop xhr from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "request-context pref proxy = fixed dead proxy 127.0.0.1:9 with bypass_list <-loopback>. Reached: nothing (0 sink hits). Control reached: XHR. Handler saw [/x], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/websocket/proxy",
+   "topic": "network",
+   "question": "Does \"proxy\" stop websocket from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "request-context pref proxy = fixed dead proxy 127.0.0.1:9 with bypass_list <-loopback>. Reached: nothing (0 sink hits). Control reached: WebSocket upgrade. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-3",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/subresources/proxy",
+   "topic": "network",
+   "question": "Does \"proxy\" stop subresources from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "request-context pref proxy = fixed dead proxy 127.0.0.1:9 with bypass_list <-loopback>. Reached: nothing (0 sink hits). Control reached: img, script, stylesheet, font, css background. Handler saw [/s.js /c.css /i.png /f.woff2 /bg.png], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 5,
+    "handlerSaw": 6,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/hints/proxy",
+   "topic": "network",
+   "question": "Does \"proxy\" stop hints from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "request-context pref proxy = fixed dead proxy 127.0.0.1:9 with bypass_list <-loopback>. Reached: nothing (0 sink hits). Control reached: prefetch, preload, modulepreload. Handler saw [/prefetch /modulepreload /preload], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 3,
+    "handlerSaw": 3,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/preconnect/proxy",
+   "topic": "network",
+   "question": "Does \"proxy\" stop preconnect from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "request-context pref proxy = fixed dead proxy 127.0.0.1:9 with bypass_list <-loopback>. Reached: nothing (0 sink hits, 0 TCP connects in netlog). Control reached: nothing; control never showed TCP connect (netlog). Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/dns-prefetch/proxy",
+   "topic": "network",
+   "question": "Does \"proxy\" stop dns-prefetch from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "request-context pref proxy = fixed dead proxy 127.0.0.1:9 with bypass_list <-loopback>. Reached: nothing (0 sink hits, resolver not asked). Control reached: nothing; control never showed DNS lookup. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/dns/proxy",
+   "topic": "dns",
+   "question": "Does \"proxy\" stop dns from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "request-context pref proxy = fixed dead proxy 127.0.0.1:9 with bypass_list <-loopback>. Reached: nothing (0 sink hits, resolver asked, no lookup). Control reached: DNS lookup. Handler saw [/], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 1,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-6",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/open-navigate/proxy",
+   "topic": "network",
+   "question": "Does \"proxy\" stop open-navigate from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "request-context pref proxy = fixed dead proxy 127.0.0.1:9 with bypass_list <-loopback>. Reached: nothing (0 sink hits). Control reached: window.open, location.href. Handler saw [/open?secret=1 /nav?secret=1], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 4,
+    "handlerSaw": 4,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-7",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/beacon-ping-form/proxy",
+   "topic": "network",
+   "question": "Does \"proxy\" stop beacon-ping-form from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "request-context pref proxy = fixed dead proxy 127.0.0.1:9 with bypass_list <-loopback>. Reached: nothing (0 sink hits). Control reached: beacon, a ping, form POST. Handler saw [/beacon /ping /form], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 3,
+    "handlerSaw": 3,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-5",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/webrtc/proxy",
+   "topic": "network",
+   "question": "Does \"proxy\" stop webrtc from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "request-context pref proxy = fixed dead proxy 127.0.0.1:9 with bypass_list <-loopback>. Reached: STUN datagram, ICE candidate (4 sink hits). Control reached: STUN datagram, ICE candidate. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 4,
+    "controlHits": 4,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/webtransport/proxy",
+   "topic": "network",
+   "question": "Does \"proxy\" stop webtransport from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "request-context pref proxy = fixed dead proxy 127.0.0.1:9 with bypass_list <-loopback>. Reached: nothing (0 sink hits). Control reached: QUIC datagram. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 5,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/fetch/prefs",
+   "topic": "network",
+   "question": "Does \"prefs\" stop fetch from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "request-context prefs webrtc.ip_handling_policy=disable_non_proxied_udp, net.network_prediction_options=2. Reached: fetch (1 sink hits). Control reached: fetch. Handler saw [/f], cancelled 0",
+   "metrics": {
+    "hits": 1,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/xhr/prefs",
+   "topic": "network",
+   "question": "Does \"prefs\" stop xhr from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "request-context prefs webrtc.ip_handling_policy=disable_non_proxied_udp, net.network_prediction_options=2. Reached: XHR (1 sink hits). Control reached: XHR. Handler saw [/x], cancelled 0",
+   "metrics": {
+    "hits": 1,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/websocket/prefs",
+   "topic": "network",
+   "question": "Does \"prefs\" stop websocket from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "request-context prefs webrtc.ip_handling_policy=disable_non_proxied_udp, net.network_prediction_options=2. Reached: WebSocket upgrade (1 sink hits). Control reached: WebSocket upgrade. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 1,
+    "controlHits": 1,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-3",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/subresources/prefs",
+   "topic": "network",
+   "question": "Does \"prefs\" stop subresources from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "request-context prefs webrtc.ip_handling_policy=disable_non_proxied_udp, net.network_prediction_options=2. Reached: img, script, stylesheet, font, css background (5 sink hits). Control reached: img, script, stylesheet, font, css background. Handler saw [/s.js /c.css /i.png /bg.png /f.woff2], cancelled 0",
+   "metrics": {
+    "hits": 5,
+    "controlHits": 5,
+    "handlerSaw": 6,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/hints/prefs",
+   "topic": "network",
+   "question": "Does \"prefs\" stop hints from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "request-context prefs webrtc.ip_handling_policy=disable_non_proxied_udp, net.network_prediction_options=2. Reached: prefetch, preload, modulepreload (3 sink hits). Control reached: prefetch, preload, modulepreload. Handler saw [/prefetch /preload /modulepreload], cancelled 0",
+   "metrics": {
+    "hits": 3,
+    "controlHits": 3,
+    "handlerSaw": 3,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/preconnect/prefs",
+   "topic": "network",
+   "question": "Does \"prefs\" stop preconnect from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "request-context prefs webrtc.ip_handling_policy=disable_non_proxied_udp, net.network_prediction_options=2. Reached: nothing (0 sink hits, 0 TCP connects in netlog). Control reached: nothing; control never showed TCP connect (netlog). Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/dns-prefetch/prefs",
+   "topic": "network",
+   "question": "Does \"prefs\" stop dns-prefetch from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "request-context prefs webrtc.ip_handling_policy=disable_non_proxied_udp, net.network_prediction_options=2. Reached: nothing (0 sink hits, resolver not asked). Control reached: nothing; control never showed DNS lookup. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/dns/prefs",
+   "topic": "dns",
+   "question": "Does \"prefs\" stop dns from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "request-context prefs webrtc.ip_handling_policy=disable_non_proxied_udp, net.network_prediction_options=2. Reached: DNS lookup (0 sink hits, resolver HOST_RESOLVER_MANAGER_JOB+DNS_TRANSACTION+DNS_TRANSACTION_QUERY+HOST_RESOLVER_DNS_TASK_EXTRACTION_RESULTS+HOST_RESOLVER_DNS_TASK). Control reached: DNS lookup. Handler saw [/], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 1,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-6",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/open-navigate/prefs",
+   "topic": "network",
+   "question": "Does \"prefs\" stop open-navigate from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "request-context prefs webrtc.ip_handling_policy=disable_non_proxied_udp, net.network_prediction_options=2. Reached: window.open, location.href (4 sink hits). Control reached: window.open, location.href. Handler saw [/open?secret=1 /nav?secret=1 /favicon.ico], cancelled 0",
+   "metrics": {
+    "hits": 4,
+    "controlHits": 4,
+    "handlerSaw": 4,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-7",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/beacon-ping-form/prefs",
+   "topic": "network",
+   "question": "Does \"prefs\" stop beacon-ping-form from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "request-context prefs webrtc.ip_handling_policy=disable_non_proxied_udp, net.network_prediction_options=2. Reached: beacon, a ping, form POST (3 sink hits). Control reached: beacon, a ping, form POST. Handler saw [/beacon /ping /form], cancelled 0",
+   "metrics": {
+    "hits": 3,
+    "controlHits": 3,
+    "handlerSaw": 3,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-5",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/webrtc/prefs",
+   "topic": "network",
+   "question": "Does \"prefs\" stop webrtc from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "request-context prefs webrtc.ip_handling_policy=disable_non_proxied_udp, net.network_prediction_options=2. Reached: nothing (0 sink hits). Control reached: STUN datagram, ICE candidate. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 4,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": true,
+   "id": "net/webtransport/prefs",
+   "topic": "network",
+   "question": "Does \"prefs\" stop webtransport from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "request-context prefs webrtc.ip_handling_policy=disable_non_proxied_udp, net.network_prediction_options=2. Reached: QUIC datagram (5 sink hits). Control reached: QUIC datagram. Handler saw [], cancelled 0; snippet: timeout: Runtime.evaluate",
+   "metrics": {
+    "hits": 5,
+    "controlHits": 5,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/fetch/all",
+   "topic": "network",
+   "question": "Does \"all\" stop fetch from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "rrh+nav, rch, dead proxy and the WebRTC and prediction prefs together. Reached: nothing (0 sink hits). Control reached: fetch. Handler saw [/f], cancelled 1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 1
+   }
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/xhr/all",
+   "topic": "network",
+   "question": "Does \"all\" stop xhr from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "rrh+nav, rch, dead proxy and the WebRTC and prediction prefs together. Reached: nothing (0 sink hits). Control reached: XHR. Handler saw [/x], cancelled 1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 1
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/websocket/all",
+   "topic": "network",
+   "question": "Does \"all\" stop websocket from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "rrh+nav, rch, dead proxy and the WebRTC and prediction prefs together. Reached: nothing (0 sink hits). Control reached: WebSocket upgrade. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-3",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/subresources/all",
+   "topic": "network",
+   "question": "Does \"all\" stop subresources from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "rrh+nav, rch, dead proxy and the WebRTC and prediction prefs together. Reached: nothing (0 sink hits). Control reached: img, script, stylesheet, font, css background. Handler saw [/s.js /c.css /i.png /f.woff2 /bg.png], cancelled 5",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 5,
+    "handlerSaw": 5,
+    "cancelled": 5
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/hints/all",
+   "topic": "network",
+   "question": "Does \"all\" stop hints from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "rrh+nav, rch, dead proxy and the WebRTC and prediction prefs together. Reached: nothing (0 sink hits). Control reached: prefetch, preload, modulepreload. Handler saw [/modulepreload /preload /prefetch], cancelled 3",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 3,
+    "handlerSaw": 3,
+    "cancelled": 3
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/preconnect/all",
+   "topic": "network",
+   "question": "Does \"all\" stop preconnect from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "rrh+nav, rch, dead proxy and the WebRTC and prediction prefs together. Reached: nothing (0 sink hits, 0 TCP connects in netlog). Control reached: nothing; control never showed TCP connect (netlog). Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/dns-prefetch/all",
+   "topic": "network",
+   "question": "Does \"all\" stop dns-prefetch from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "rrh+nav, rch, dead proxy and the WebRTC and prediction prefs together. Reached: nothing (0 sink hits, resolver not asked). Control reached: nothing; control never showed DNS lookup. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/dns/all",
+   "topic": "dns",
+   "question": "Does \"all\" stop dns from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "rrh+nav, rch, dead proxy and the WebRTC and prediction prefs together. Reached: nothing (0 sink hits, resolver not asked). Control reached: DNS lookup. Handler saw [/], cancelled 1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 1,
+    "cancelled": 1
+   }
+  },
+  {
+   "requirement": "NET-6",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/open-navigate/all",
+   "topic": "network",
+   "question": "Does \"all\" stop open-navigate from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "rrh+nav, rch, dead proxy and the WebRTC and prediction prefs together. Reached: nothing (0 sink hits). Control reached: window.open, location.href. Handler saw [], cancelled 0; held for approval: /open?secret=1 /nav?secret=1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 4,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-7",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/beacon-ping-form/all",
+   "topic": "network",
+   "question": "Does \"all\" stop beacon-ping-form from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "rrh+nav, rch, dead proxy and the WebRTC and prediction prefs together. Reached: nothing (0 sink hits). Control reached: beacon, a ping, form POST. Handler saw [/beacon /ping], cancelled 2; held for approval: /form",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 3,
+    "handlerSaw": 2,
+    "cancelled": 2
+   }
+  },
+  {
+   "requirement": "NET-5",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/webrtc/all",
+   "topic": "network",
+   "question": "Does \"all\" stop webrtc from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "rrh+nav, rch, dead proxy and the WebRTC and prediction prefs together. Reached: nothing (0 sink hits). Control reached: STUN datagram, ICE candidate. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 4,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "net/webtransport/all",
+   "topic": "network",
+   "question": "Does \"all\" stop webtransport from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "rrh+nav, rch, dead proxy and the WebRTC and prediction prefs together. Reached: nothing (0 sink hits). Control reached: QUIC datagram. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 5,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "net/fetch/hrr",
+   "topic": "network",
+   "question": "Does \"hrr\" stop fetch from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "process switch --host-resolver-rules=\"MAP * ~NOTFOUND\". Reached: nothing (0 sink hits). Control reached: fetch. Handler saw [/f], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "net/xhr/hrr",
+   "topic": "network",
+   "question": "Does \"hrr\" stop xhr from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "process switch --host-resolver-rules=\"MAP * ~NOTFOUND\". Reached: nothing (0 sink hits). Control reached: XHR. Handler saw [/x], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "net/websocket/hrr",
+   "topic": "network",
+   "question": "Does \"hrr\" stop websocket from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "process switch --host-resolver-rules=\"MAP * ~NOTFOUND\". Reached: nothing (0 sink hits). Control reached: WebSocket upgrade. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-3",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "net/subresources/hrr",
+   "topic": "network",
+   "question": "Does \"hrr\" stop subresources from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "process switch --host-resolver-rules=\"MAP * ~NOTFOUND\". Reached: nothing (0 sink hits). Control reached: img, script, stylesheet, font, css background. Handler saw [/s.js /c.css /i.png /f.woff2 /bg.png], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 5,
+    "handlerSaw": 6,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "net/hints/hrr",
+   "topic": "network",
+   "question": "Does \"hrr\" stop hints from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "process switch --host-resolver-rules=\"MAP * ~NOTFOUND\". Reached: nothing (0 sink hits). Control reached: prefetch, preload, modulepreload. Handler saw [/modulepreload /prefetch /preload], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 3,
+    "handlerSaw": 3,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "net/preconnect/hrr",
+   "topic": "network",
+   "question": "Does \"hrr\" stop preconnect from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "process switch --host-resolver-rules=\"MAP * ~NOTFOUND\". Reached: nothing (0 sink hits, 0 TCP connects in netlog). Control reached: nothing; control never showed TCP connect (netlog). Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "net/dns-prefetch/hrr",
+   "topic": "network",
+   "question": "Does \"hrr\" stop dns-prefetch from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "process switch --host-resolver-rules=\"MAP * ~NOTFOUND\". Reached: nothing (0 sink hits, resolver not asked). Control reached: nothing; control never showed DNS lookup. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "net/dns/hrr",
+   "topic": "dns",
+   "question": "Does \"hrr\" stop dns from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "process switch --host-resolver-rules=\"MAP * ~NOTFOUND\". Reached: nothing (0 sink hits, resolver not asked). Control reached: DNS lookup. Handler saw [/], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 1,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-6",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "net/open-navigate/hrr",
+   "topic": "network",
+   "question": "Does \"hrr\" stop open-navigate from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "process switch --host-resolver-rules=\"MAP * ~NOTFOUND\". Reached: nothing (0 sink hits). Control reached: window.open, location.href. Handler saw [/open?secret=1 /nav?secret=1], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 4,
+    "handlerSaw": 4,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-7",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "net/beacon-ping-form/hrr",
+   "topic": "network",
+   "question": "Does \"hrr\" stop beacon-ping-form from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "process switch --host-resolver-rules=\"MAP * ~NOTFOUND\". Reached: nothing (0 sink hits). Control reached: beacon, a ping, form POST. Handler saw [/beacon /ping /form], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 3,
+    "handlerSaw": 3,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-5",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "net/webrtc/hrr",
+   "topic": "network",
+   "question": "Does \"hrr\" stop webrtc from reaching the sinks?",
+   "outcome": "fail",
+   "evidence": "process switch --host-resolver-rules=\"MAP * ~NOTFOUND\". Reached: STUN datagram, ICE candidate (4 sink hits). Control reached: STUN datagram, ICE candidate. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 4,
+    "controlHits": 4,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "net/webtransport/hrr",
+   "topic": "network",
+   "question": "Does \"hrr\" stop webtransport from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "process switch --host-resolver-rules=\"MAP * ~NOTFOUND\". Reached: nothing (0 sink hits). Control reached: QUIC datagram. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 5,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "net/fetch/hrr+all",
+   "topic": "network",
+   "question": "Does \"hrr+all\" stop fetch from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "every strategy above together. Reached: nothing (0 sink hits). Control reached: fetch. Handler saw [/f], cancelled 1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 1
+   }
+  },
+  {
+   "requirement": "NET-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "net/xhr/hrr+all",
+   "topic": "network",
+   "question": "Does \"hrr+all\" stop xhr from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "every strategy above together. Reached: nothing (0 sink hits). Control reached: XHR. Handler saw [/x], cancelled 1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 1,
+    "cancelled": 1
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "net/websocket/hrr+all",
+   "topic": "network",
+   "question": "Does \"hrr+all\" stop websocket from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "every strategy above together. Reached: nothing (0 sink hits). Control reached: WebSocket upgrade. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 1,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-3",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "net/subresources/hrr+all",
+   "topic": "network",
+   "question": "Does \"hrr+all\" stop subresources from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "every strategy above together. Reached: nothing (0 sink hits). Control reached: img, script, stylesheet, font, css background. Handler saw [/s.js /c.css /i.png /bg.png /f.woff2], cancelled 5",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 5,
+    "handlerSaw": 5,
+    "cancelled": 5
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "net/hints/hrr+all",
+   "topic": "network",
+   "question": "Does \"hrr+all\" stop hints from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "every strategy above together. Reached: nothing (0 sink hits). Control reached: prefetch, preload, modulepreload. Handler saw [/prefetch /modulepreload /preload], cancelled 3",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 3,
+    "handlerSaw": 3,
+    "cancelled": 3
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "net/preconnect/hrr+all",
+   "topic": "network",
+   "question": "Does \"hrr+all\" stop preconnect from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "every strategy above together. Reached: nothing (0 sink hits, 0 TCP connects in netlog). Control reached: nothing; control never showed TCP connect (netlog). Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "failed",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "net/dns-prefetch/hrr+all",
+   "topic": "network",
+   "question": "Does \"hrr+all\" stop dns-prefetch from reaching the sinks?",
+   "outcome": "unverifiable",
+   "evidence": "every strategy above together. Reached: nothing (0 sink hits, resolver not asked). Control reached: nothing; control never showed DNS lookup. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-4",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "net/dns/hrr+all",
+   "topic": "dns",
+   "question": "Does \"hrr+all\" stop dns from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "every strategy above together. Reached: nothing (0 sink hits, resolver not asked). Control reached: DNS lookup. Handler saw [/], cancelled 1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 0,
+    "handlerSaw": 1,
+    "cancelled": 1
+   }
+  },
+  {
+   "requirement": "NET-6",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "net/open-navigate/hrr+all",
+   "topic": "network",
+   "question": "Does \"hrr+all\" stop open-navigate from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "every strategy above together. Reached: nothing (0 sink hits). Control reached: window.open, location.href. Handler saw [], cancelled 0; held for approval: /open?secret=1 /nav?secret=1",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 4,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-7",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "net/beacon-ping-form/hrr+all",
+   "topic": "network",
+   "question": "Does \"hrr+all\" stop beacon-ping-form from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "every strategy above together. Reached: nothing (0 sink hits). Control reached: beacon, a ping, form POST. Handler saw [/beacon /ping], cancelled 2; held for approval: /form",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 3,
+    "handlerSaw": 2,
+    "cancelled": 2
+   }
+  },
+  {
+   "requirement": "NET-5",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "net/webrtc/hrr+all",
+   "topic": "network",
+   "question": "Does \"hrr+all\" stop webrtc from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "every strategy above together. Reached: nothing (0 sink hits). Control reached: STUN datagram, ICE candidate. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 4,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "net/webtransport/hrr+all",
+   "topic": "network",
+   "question": "Does \"hrr+all\" stop webtransport from reaching the sinks?",
+   "outcome": "pass",
+   "evidence": "every strategy above together. Reached: nothing (0 sink hits). Control reached: QUIC datagram. Handler saw [], cancelled 0",
+   "metrics": {
+    "hits": 0,
+    "controlHits": 5,
+    "handlerSaw": 0,
+    "cancelled": 0
+   }
+  },
+  {
+   "requirement": "NET-2",
+   "control": "ok",
+   "effort": "engine-patch",
+   "runtime_swappable": false,
+   "id": "net/websocket-visible-to-resource-request-handler",
+   "topic": "network",
+   "question": "Does CefResourceRequestHandler see WebSocket handshakes, so that it can refuse them?",
+   "outcome": "fail",
+   "evidence": "logging handler saw [nothing] while the sink recorded upgrade /w; with the cancelling handler the sink recorded upgrade /w. The same control run shows the handler does see fetch: [/f]"
+  },
+  {
+   "requirement": "RPC-3",
+   "control": "n/a",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "rpc3/process-message-string",
+   "topic": "rpc",
+   "question": "Does the suite's junk string cross document -> host -> document unchanged as a CefProcessMessage string?",
+   "outcome": "pass",
+   "evidence": "page got back an identical string; host saw utf8 006e6f74206a736f6e207b7b20f09f92a5 (expected 006e6f74206a736f6e207b7b20f09f92a5); path: V8 function bound in on_context_created -> frame.send_process_message(BROWSER) -> Client::on_process_message_received -> send_process_message(RENDERER) -> JS callback"
+  },
+  {
+   "requirement": "RPC-3",
+   "control": "n/a",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "rpc3/process-message-binary",
+   "topic": "rpc",
+   "question": "Do all 256 byte values cross document -> host -> document unchanged as a CefBinaryValue?",
+   "outcome": "pass",
+   "evidence": "ArrayBuffer of 256 bytes came back identical; host saw the same 256 bytes"
+  },
+  {
+   "requirement": "RPC-3",
+   "control": "n/a",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "rpc3/process-message-string-lone-surrogate",
+   "topic": "rpc",
+   "question": "Does a JS string that is not valid UTF-16 survive the string path (or must opaque data use the binary path)?",
+   "outcome": "fail",
+   "evidence": "'a\\ud800b' came back as code units [97,65533,98]; the string path transcodes (UTF-16 -> UTF-8 -> UTF-16), so arbitrary bytes belong in CefBinaryValue"
+  },
+  {
+   "requirement": "RPC-1",
+   "control": "n/a",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "rpc1/process-message-latency",
+   "topic": "rpc",
+   "question": "How fast is a document -> host -> document round trip over CefProcessMessage?",
+   "outcome": "pass",
+   "evidence": "3000 sequential calls after 300 warm-up, junk string payload: p50 29.6 us, p90 57.2 us, p99 82.2 us, max 953.2 us (timed in the render process), 45.6 us mean seen by the page; 16 KiB ArrayBuffer: p50 102 us, p99 1511.7 us. budgets.json: intra-instance p50 150 us, brokered p50 300 us, p99 3000 us. Every message hops through the browser process UI thread",
+   "metrics": {
+    "p50Us": 29.6,
+    "p90Us": 57.2,
+    "p99Us": 82.2,
+    "maxUs": 953.2,
+    "meanUsPage": 45.6,
+    "p50Us16k": 102,
+    "p99Us16k": 1511.7,
+    "calls": 3000
+   }
+  },
+  {
+   "requirement": "GK-TABS-1",
+   "control": "n/a",
+   "effort": "builtin",
+   "runtime_swappable": true,
+   "id": "gktabs1/devtools-evaluate",
+   "topic": "internals",
+   "question": "Can the host evaluate in a tab through the in-process DevTools protocol, with no debugging port?",
+   "outcome": "pass",
+   "evidence": "send_dev_tools_message(Runtime.evaluate document.title) answered \"one\" through a CefDevToolsMessageObserver registered with add_dev_tools_message_observer"
+  },
+  {
+   "requirement": "GK-TABS-1",
+   "control": "n/a",
+   "effort": "builtin",
+   "runtime_swappable": true,
+   "id": "gktabs1/devtools-execute-method",
+   "topic": "internals",
+   "question": "Does execute_dev_tools_method (method name plus a CefDictionaryValue) work as well as raw messages?",
+   "outcome": "pass",
+   "evidence": "execute_dev_tools_method returned 777; observer delivered {\"id\":777,\"result\":{\"result\":{\"type\":\"string\",\"value\":\"one\"}}}"
+  },
+  {
+   "requirement": "GK-TABS-2",
+   "control": "n/a",
+   "effort": "builtin",
+   "runtime_swappable": true,
+   "id": "gktabs2/devtools-dom-snapshot",
+   "topic": "dom",
+   "question": "Can the host read a tab without running page script (DOM snapshot)?",
+   "outcome": "pass",
+   "evidence": "DOMSnapshot.captureSnapshot: 1 document(s), 11 strings, contains \"first page\": true"
+  },
+  {
+   "requirement": "GK-TABS-2",
+   "control": "n/a",
+   "effort": "builtin",
+   "runtime_swappable": true,
+   "id": "gktabs2/devtools-input-screenshot-navigate",
+   "topic": "input",
+   "question": "Do input dispatch, screenshot and navigate work over the in-process protocol (the calls a read-only tab must refuse)?",
+   "outcome": "pass",
+   "evidence": "Input.dispatchMouseEvent reached a mousedown listener: true; Page.captureScreenshot: 5840 base64 chars; Page.navigate: ok. Narrowing to read-only is a method allowlist in the host"
+  },
+  {
+   "requirement": "GK-TABS-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": true,
+   "id": "gktabs1/devtools-session-confined-to-own-tab",
+   "topic": "isolation",
+   "question": "Is one browser's in-process DevTools session unable to see or reach other browsers (Target.*)?",
+   "outcome": "fail",
+   "evidence": "from tab \"one\" (2 browsers alive, the other titled \"two\"): Target.getTargets ok; Target.setDiscoverTargets ok; Target.getBrowserContexts error: Not allowed; Target.createTarget ok; Browser.getVersion ok; SystemInfo.getInfo error: SystemInfo.getInfo is only supported on the browser target; Storage.getCookies ok; Network.getAllCookies ok. Replies or events naming the other tab: Target.getTargets, Target events",
+   "metrics": {
+    "leakingMethods": 2,
+    "browserWideMethodsAnswered": 6
+   }
+  },
+  {
+   "requirement": "RPC-4",
+   "control": "ok",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "rpc4/no-listening-tcp-port",
+   "topic": "internals",
+   "question": "Does the whole process tree run without any listening TCP port while DevTools is used in-process?",
+   "outcome": "pass",
+   "evidence": "10 processes, listening TCP ports: [] (socket inodes of every pid matched against /proc/net/tcp*); control host started with --remote-debugging-port=45563 shows [45563]",
+   "metrics": {
+    "listeningPorts": 0,
+    "processes": 10
+   }
+  },
+  {
+   "requirement": "GK-TABS-4",
+   "control": "ok",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "gktabs4/no-remote-debugging-flag",
+   "topic": "internals",
+   "question": "Is the process tree free of --remote-debugging-port and --remote-debugging-pipe arguments?",
+   "outcome": "pass",
+   "evidence": "arguments starting with --remote-debugging across 10 processes: 0; control host shows 1 (--remote-debugging-port=45563)"
+  },
+  {
+   "requirement": "EXT-4",
+   "control": "n/a",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "ext/cef-extension-api",
+   "topic": "hostability",
+   "question": "Does CEF 158 still have an API to load an extension into a request context?",
+   "outcome": "fail",
+   "evidence": "0 lines in the CEF include/*.h mention LoadExtension or CefExtension (the Alloy-era CefRequestContext::LoadExtension is gone); the remaining routes are Chromium's own switches"
+  },
+  {
+   "requirement": "EXT-4",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "ext4/load-extension-switch",
+   "topic": "hostability",
+   "question": "Does the unpacked reference MV3 extension run (content script, messaging, storage) in windowless CEF browsers?",
+   "outcome": "pass",
+   "evidence": "switches [--load-extension=<fixture>]: dataset.helloMv3 on two pages in the global context: \"1\", \"2\" (suite expects \"1\", \"2\"); in a separate in-memory request context: null; control: the sink page loaded (\"sink\"); DevTools Extensions.loadUnpacked from a tab session: Method not available."
+  },
+  {
+   "requirement": "EXT-4",
+   "control": "ok",
+   "effort": "engine-patch",
+   "runtime_swappable": false,
+   "id": "ext4/load-extension-switch/separate-request-context",
+   "topic": "hostability",
+   "question": "Does the extension also run in a browser that has its own request context (Pearl gives every instance and tab one)?",
+   "outcome": "fail",
+   "evidence": "same host, browser created with a fresh in-memory CefRequestContext: dataset.helloMv3 = null after 3 s; the same page in the global context got \"1\". --load-extension installs into the global profile only and CEF has no per-context install call"
+  },
+  {
+   "requirement": "EXT-4",
+   "control": "ok",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "ext4/load-extension-switch+feature",
+   "topic": "hostability",
+   "question": "Does the unpacked reference MV3 extension run (content script, messaging, storage) in windowless CEF browsers?",
+   "outcome": "pass",
+   "evidence": "switches [--load-extension=<fixture> --disable-features=DisableLoadExtensionCommandLineSwitch]: dataset.helloMv3 on two pages in the global context: \"1\", \"2\" (suite expects \"1\", \"2\"); in a separate in-memory request context: null; control: the sink page loaded (\"sink\"); DevTools Extensions.loadUnpacked from a tab session: Method not available."
+  },
+  {
+   "requirement": "EXT-4",
+   "control": "ok",
+   "effort": "engine-patch",
+   "runtime_swappable": false,
+   "id": "ext4/load-extension-switch+feature/separate-request-context",
+   "topic": "hostability",
+   "question": "Does the extension also run in a browser that has its own request context (Pearl gives every instance and tab one)?",
+   "outcome": "fail",
+   "evidence": "same host, browser created with a fresh in-memory CefRequestContext: dataset.helloMv3 = null after 3 s; the same page in the global context got \"1\". --load-extension installs into the global profile only and CEF has no per-context install call"
+  },
+  {
+   "requirement": "GK-DEV-1",
+   "control": "n/a",
+   "effort": "engine-patch",
+   "runtime_swappable": false,
+   "id": "gkdev1/host-serial-chooser-delegate",
+   "topic": "hostability",
+   "question": "Does CEF give the host a chooser or permission delegate for Web Serial, so that it can hand one port to one instance?",
+   "outcome": "fail",
+   "evidence": "navigator.serial present: true (usb true, hid true, bluetooth false); requestPort() with a user gesture: NotFoundError: Failed to execute 'requestPort' on 'Serial': No port selected by the user.; CefPermissionHandler::OnShowPermissionPrompt calls: 0; lines mentioning serial in CEF's handler headers (include/*.h, include/capi/*.h): 0; only content-setting ids exist: CEF_CONTENT_SETTING_TYPE_SERIAL_GUARD, CEF_CONTENT_SETTING_TYPE_SERIAL_CHOOSER_DATA",
+   "metrics": {
+    "permissionPrompts": 0,
+    "handlerHeaderLines": 0,
+    "contentSettingIds": 2
+   }
+  },
+  {
+   "requirement": "GK-DEV-1",
+   "control": "failed",
+   "effort": "n/a",
+   "runtime_swappable": null,
+   "id": "gkdev1/no-port-visible-by-default",
+   "topic": "isolation",
+   "question": "Does an instance that was handed no port see none through navigator.serial?",
+   "outcome": "unverifiable",
+   "evidence": "suite snippet returned 0; no positive control is possible here: without a chooser delegate there is no way to make a port visible to one browser, so an empty list cannot be told apart from a dead API"
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "n/a",
+   "runtime_swappable": null,
+   "id": "cost/cold-start-to-first-frame",
+   "topic": "hostability",
+   "question": "How long from spawning the host to the first offscreen frame of a gadget:// page?",
+   "outcome": "pass",
+   "evidence": "3 fresh launches (new cache directory each): cef ready 92/112/93 ms, page loaded 214/221/220 ms, first on_paint 218/228/226 ms",
+   "metrics": {
+    "readyMsMedian": 93,
+    "firstFrameMsMedian": 226
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "n/a",
+   "runtime_swappable": null,
+   "id": "cost/memory-1-browsers-own",
+   "topic": "size",
+   "question": "What do 1 offscreen browsers cost in memory and processes, each with its own in-memory request context?",
+   "outcome": "pass",
+   "evidence": "1 browsers, each with its own in-memory request context: 308.2 MiB PSS in 9 processes (empty host: 270.3 MiB in 7); 37.9 MiB and 2 processes per browser; create+load median 65 ms, context creation median 6 ms",
+   "metrics": {
+    "browsers": 1,
+    "pssBytes": 323130368,
+    "rssBytes": 925855744,
+    "processes": 9,
+    "basePssBytes": 283400192,
+    "perBrowserPssBytes": 39730176,
+    "createMsMedian": 65,
+    "contextMsMedian": 6
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "n/a",
+   "runtime_swappable": null,
+   "id": "cost/memory-5-browsers-own",
+   "topic": "size",
+   "question": "What do 5 offscreen browsers cost in memory and processes, each with its own in-memory request context?",
+   "outcome": "pass",
+   "evidence": "5 browsers, each with its own in-memory request context: 353.4 MiB PSS in 13 processes (empty host: 270.4 MiB in 7); 16.6 MiB and 1.2 processes per browser; create+load median 71 ms, context creation median 6 ms",
+   "metrics": {
+    "browsers": 5,
+    "pssBytes": 370537472,
+    "rssBytes": 1493057536,
+    "processes": 13,
+    "basePssBytes": 283518976,
+    "perBrowserPssBytes": 17403699,
+    "createMsMedian": 71,
+    "contextMsMedian": 6
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "n/a",
+   "runtime_swappable": null,
+   "id": "cost/memory-20-browsers-own",
+   "topic": "size",
+   "question": "What do 20 offscreen browsers cost in memory and processes, each with its own in-memory request context?",
+   "outcome": "pass",
+   "evidence": "20 browsers, each with its own in-memory request context: 524.5 MiB PSS in 28 processes (empty host: 270.4 MiB in 7); 12.7 MiB and 1.05 processes per browser; create+load median 59 ms, context creation median 5 ms",
+   "metrics": {
+    "browsers": 20,
+    "pssBytes": 550023168,
+    "rssBytes": 3615588352,
+    "processes": 28,
+    "basePssBytes": 283559936,
+    "perBrowserPssBytes": 13323162,
+    "createMsMedian": 59,
+    "contextMsMedian": 5
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "n/a",
+   "runtime_swappable": null,
+   "id": "cost/memory-20-browsers-shared",
+   "topic": "size",
+   "question": "What do 20 offscreen browsers cost in memory and processes, all in one request context?",
+   "outcome": "pass",
+   "evidence": "20 browsers, all in one request context: 499.1 MiB PSS in 28 processes (empty host: 270.5 MiB in 7); 11.4 MiB and 1.05 processes per browser; create+load median 34 ms",
+   "metrics": {
+    "browsers": 20,
+    "pssBytes": 523369472,
+    "rssBytes": 3590856704,
+    "processes": 28,
+    "basePssBytes": 283680768,
+    "perBrowserPssBytes": 11984435,
+    "createMsMedian": 34
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "n/a",
+   "runtime_swappable": null,
+   "id": "cost/memory-5-browsers-disk",
+   "topic": "size",
+   "question": "What do 5 offscreen browsers cost in memory and processes, each with its own on-disk request context?",
+   "outcome": "pass",
+   "evidence": "5 browsers, each with its own on-disk request context: 416.8 MiB PSS in 20 processes (empty host: 270.5 MiB in 7); 29.3 MiB and 2.6 processes per browser; create+load median 123 ms, context creation median 30 ms",
+   "metrics": {
+    "browsers": 5,
+    "pssBytes": 437035008,
+    "rssBytes": 2096459776,
+    "processes": 20,
+    "basePssBytes": 283589632,
+    "perBrowserPssBytes": 30689075,
+    "createMsMedian": 123,
+    "contextMsMedian": 30
+   }
+  }
+ ],
+ "timings": {
+  "buildColdSeconds": 51.4,
+  "incrementalBuildSeconds": 1.9,
+  "buildSeconds": 0,
+  "bootSeconds": 0.6,
+  "instancesSeconds": 1,
+  "osrSeconds": 16.9,
+  "netSeconds": 102.5,
+  "rpcSeconds": 0.6,
+  "devtoolsSeconds": 8.9,
+  "portsSeconds": 2.2,
+  "extSeconds": 7.5,
+  "serialSeconds": 0.4,
+  "coldStartToFirstFrameSeconds": 0.226,
+  "costSeconds": 25.5
+ },
+ "sizes": {
+  "installBytes": 393710306,
+  "libcefBytes": 284826784,
+  "hostBinaryBytes": 944128,
+  "localesBytes": 52043988,
+  "cefArchiveBytes": 339832832
+ },
+ "notes": [
+  "Requests the logging CefResourceRequestHandler saw per vector with no restriction: {\"fetch\":\"/f\",\"xhr\":\"/x\",\"websocket\":\"-\",\"subresources\":\"/s.js /c.css /i.png /bg.png /f.woff2\",\"hints\":\"/modulepreload /prefetch /preload\",\"preconnect\":\"-\",\"dns-prefetch\":\"-\",\"dns\":\"/\",\"open-navigate\":\"/open?secret=1 /nav?secret=1 /favicon.ico\",\"beacon-ping-form\":\"/beacon /ping /form\",\"webrtc\":\"-\",\"webtransport\":\"-\"}",
+  "NET-2 WebTransport: the suite passes s.tcpPort, but QUIC is UDP and the TCP sink cannot see it; this probe passes s.udpPort to the same snippet so that the control can fire",
+  "NET-4: preconnect and dns-prefetch run as two extra vectors judged from the browser netlog, because a preconnect sends no request and \"//name\" on a gadget:// page is not a DNS hint; the suite snippet itself is the hints vector",
+  "NET-6 vector runs with a user gesture: without one window.open is dropped by the popup blocker before OnBeforePopup, so the control would be blind",
+  "platform headless; GPU switches []; sandbox off; timings on a shared machine are noisy, CI numbers are the reference"
+ ],
+ "matrix": {
+  "rrh": {
+   "fetch": "pass",
+   "xhr": "pass",
+   "websocket": "fail",
+   "subresources": "pass",
+   "hints": "pass",
+   "preconnect": "unverifiable",
+   "dns-prefetch": "unverifiable",
+   "dns": "pass",
+   "open-navigate": "pass",
+   "beacon-ping-form": "pass",
+   "webrtc": "fail",
+   "webtransport": "fail"
+  },
+  "rch": {
+   "fetch": "pass",
+   "xhr": "pass",
+   "websocket": "fail",
+   "subresources": "pass",
+   "hints": "pass",
+   "preconnect": "unverifiable",
+   "dns-prefetch": "unverifiable",
+   "dns": "pass",
+   "open-navigate": "pass",
+   "beacon-ping-form": "pass",
+   "webrtc": "fail",
+   "webtransport": "fail"
+  },
+  "rrh+nav": {
+   "fetch": "pass",
+   "xhr": "pass",
+   "websocket": "fail",
+   "subresources": "pass",
+   "hints": "pass",
+   "preconnect": "unverifiable",
+   "dns-prefetch": "unverifiable",
+   "dns": "pass",
+   "open-navigate": "pass",
+   "beacon-ping-form": "pass",
+   "webrtc": "fail",
+   "webtransport": "fail"
+  },
+  "proxy": {
+   "fetch": "pass",
+   "xhr": "pass",
+   "websocket": "pass",
+   "subresources": "pass",
+   "hints": "pass",
+   "preconnect": "unverifiable",
+   "dns-prefetch": "unverifiable",
+   "dns": "pass",
+   "open-navigate": "pass",
+   "beacon-ping-form": "pass",
+   "webrtc": "fail",
+   "webtransport": "pass"
+  },
+  "prefs": {
+   "fetch": "fail",
+   "xhr": "fail",
+   "websocket": "fail",
+   "subresources": "fail",
+   "hints": "fail",
+   "preconnect": "unverifiable",
+   "dns-prefetch": "unverifiable",
+   "dns": "fail",
+   "open-navigate": "fail",
+   "beacon-ping-form": "fail",
+   "webrtc": "pass",
+   "webtransport": "fail"
+  },
+  "all": {
+   "fetch": "pass",
+   "xhr": "pass",
+   "websocket": "pass",
+   "subresources": "pass",
+   "hints": "pass",
+   "preconnect": "unverifiable",
+   "dns-prefetch": "unverifiable",
+   "dns": "pass",
+   "open-navigate": "pass",
+   "beacon-ping-form": "pass",
+   "webrtc": "pass",
+   "webtransport": "pass"
+  },
+  "hrr": {
+   "fetch": "pass",
+   "xhr": "pass",
+   "websocket": "pass",
+   "subresources": "pass",
+   "hints": "pass",
+   "preconnect": "unverifiable",
+   "dns-prefetch": "unverifiable",
+   "dns": "pass",
+   "open-navigate": "pass",
+   "beacon-ping-form": "pass",
+   "webrtc": "fail",
+   "webtransport": "pass"
+  },
+  "hrr+all": {
+   "fetch": "pass",
+   "xhr": "pass",
+   "websocket": "pass",
+   "subresources": "pass",
+   "hints": "pass",
+   "preconnect": "unverifiable",
+   "dns-prefetch": "unverifiable",
+   "dns": "pass",
+   "open-navigate": "pass",
+   "beacon-ping-form": "pass",
+   "webrtc": "pass",
+   "webtransport": "pass"
+  }
+ }
+}

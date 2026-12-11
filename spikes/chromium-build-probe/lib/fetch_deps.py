@@ -7,7 +7,10 @@ binary or hermetic python. In a gclient checkout those arrive as `dep_type: gcs`
 objects (same bucket, same sha256, same CIPD version), so a tarball tree ends up with what
 `gclient sync` would have placed there, without depot_tools.
 
-  fetch_deps.py --src <chromium/src> --dl <download dir> --out <json> [--only a,b] [--keep]
+  fetch_deps.py --src <chromium/src> --dl <download dir> --out <json> [--only a,b] [--keys k1,k2] [--keep]
+
+--keys takes raw DEPS keys (src/third_party/test_fonts/test_fonts): any other gcs or cipd dep the
+build turns out to need. The driver finds those by asking ninja which source inputs are missing.
 
 Writes one JSON document to --out: per dep the bytes downloaded, seconds, and bytes on disk.
 Exit 0 when every requested required dep is in place, 1 otherwise (the JSON is written either way).
@@ -114,7 +117,7 @@ def do_gcs(name, dep, dest_dir, ns, args, rec):
             continue
         url = f"{GCS_HOST}/{dep['bucket']}/{obj['object_name']}"
         fname = obj.get('output_file') or obj['object_name'].replace('/', '_')
-        tmp = os.path.join(args.dl, f'{name}-{fname}')
+        tmp = os.path.join(args.dl, f"{name.replace('/', '_')}-{fname.replace('/', '_')}")
         print(f'[deps] {name}: {url} ({obj.get("size_bytes", "?")} bytes)', flush=True)
         rc = fetch(url, tmp, args.timeout)
         if rc != 0:
@@ -149,7 +152,7 @@ def do_cipd(name, dep, dest_dir, dvars, args, rec):
         package = pkg['package'].format(**dvars).replace('${platform}', 'linux-amd64').replace('${arch}', 'amd64')
         version = pkg['version'].format(**dvars)
         url = f'{CIPD_HOST}/dl/{package}/+/{version}'
-        tmp = os.path.join(args.dl, f'{name}-cipd.zip')
+        tmp = os.path.join(args.dl, f"{name.replace('/', '_')}-cipd.zip")
         print(f'[deps] {name}: {url}', flush=True)
         rc = fetch(url, tmp, args.timeout)
         if rc != 0 or not zipfile.is_zipfile(tmp):
@@ -176,6 +179,7 @@ def main():
     ap.add_argument('--dl', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--only', default='')
+    ap.add_argument('--keys', default='', help='extra DEPS keys to fetch, comma separated')
     ap.add_argument('--keep', action='store_true', help='keep downloaded archives')
     ap.add_argument('--timeout', type=int, default=900)
     args = ap.parse_args()
@@ -184,7 +188,12 @@ def main():
     ns = _Vars(dvars)
     ns.update(host_os='linux', host_cpu='x64', checkout_linux=True, checkout_x64=True,
               non_git_source=True)
-    names = [n for n in args.only.split(',') if n] or DEFAULT
+    keys = [k for k in args.keys.split(',') if k]
+    names = [n for n in args.only.split(',') if n] or ([] if keys else list(DEFAULT))
+    for key in keys:
+        dep = deps.get(key)
+        DEPS_WANTED[key] = (dep.get('dep_type') if isinstance(dep, dict) else None, key, None, True)
+        names.append(key)
     os.makedirs(args.dl, exist_ok=True)
     report = {'deps': {}, 'ok': True}
 
@@ -194,8 +203,9 @@ def main():
                'seconds': 0.0, 'bytesOnDisk': 0, 'objects': []}
         report['deps'][name] = rec
         dest_dir = os.path.join(args.src, key[len('src/'):])
-        proof = os.path.join(dest_dir, proof_rel)
-        if os.path.exists(proof):
+        proof = os.path.join(dest_dir, proof_rel) if proof_rel else dest_dir
+        in_place = lambda: os.path.exists(proof) and (proof_rel or bool(os.listdir(dest_dir)))
+        if in_place():
             rec.update(status='present', bytesOnDisk=du_bytes(dest_dir))
             print(f'[deps] {name}: already present')
             continue
@@ -218,7 +228,7 @@ def main():
             rec['objects'].append({'error': repr(e)})
         rec['seconds'] = round(time.time() - t0, 2)
         rec['bytesOnDisk'] = du_bytes(dest_dir)
-        if ok and os.path.exists(proof):
+        if ok and in_place():
             rec['status'] = 'fetched'
         else:
             rec['status'] = 'failed'

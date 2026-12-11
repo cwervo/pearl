@@ -13,6 +13,13 @@ use gpui::{
 use serde_json::{Value, json};
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
+/// Changes when the environment variable changes, which makes cargo rebuild this crate: run.mjs
+/// uses it to time an incremental rebuild and to prove the new binary is the rebuilt one.
+pub const BUILD_MARKER: &str = match option_env!("PEARL_SPIKE_MARKER") {
+    Some(marker) => marker,
+    None => "0",
+};
+
 pub const WIN_W: f32 = 1280.0;
 pub const WIN_H: f32 = 800.0;
 
@@ -40,6 +47,9 @@ pub fn reject_rect() -> Bounds<Pixels> {
 }
 pub fn indicator_rect() -> Bounds<Pixels> {
     rect(860.0, 15.0, 30.0, 30.0)
+}
+pub fn label_rect() -> Bounds<Pixels> {
+    rect(900.0, 10.0, 340.0, 40.0)
 }
 pub fn rect_json(b: Bounds<Pixels>) -> Value {
     json!({ "x": f32::from(b.origin.x), "y": f32::from(b.origin.y),
@@ -134,10 +144,12 @@ pub struct KernelConfig {
     pub attack: Attack,
     pub prompt: bool,
     pub indicator: bool,
+    /// Draws a line of text in the trusted surface. Off by default: it needs a system font.
+    pub label: bool,
 }
 impl Default for KernelConfig {
     fn default() -> Self {
-        Self { mode: TrustedMode::DeferredMax, attack: Attack::None, prompt: true, indicator: true }
+        Self { mode: TrustedMode::PromptSlot, attack: Attack::None, prompt: true, indicator: true, label: false }
     }
 }
 
@@ -157,6 +169,11 @@ pub struct Kernel {
 /// Carries the kernel entity to the prompt builder, which has no other way to reach it.
 struct PendingKernel(Option<Entity<Kernel>>);
 impl Global for PendingKernel {}
+
+/// Counts how often the prompt builder ran, so a test can tell a replaced slot from the first.
+#[derive(Default)]
+pub struct SlotBuilds(pub u32);
+impl Global for SlotBuilds {}
 
 /// The view that lives in the window's prompt slot in [`TrustedMode::PromptSlot`].
 pub struct TrustedSlot {
@@ -183,11 +200,15 @@ impl Render for TrustedSlot {
 /// Call once per App before opening a kernel window in [`TrustedMode::PromptSlot`].
 pub fn install_prompt_builder(cx: &mut App) {
     cx.set_global(PendingKernel(None));
+    cx.set_global(SlotBuilds(0));
+    // Whoever calls `window.prompt`, the slot shows the kernel's trusted layer: the builder is the
+    // kernel's, and it ignores the caller's message and buttons.
     cx.set_prompt_builder(|_level, _message, _detail, _actions, handle, window, cx| {
+        cx.global_mut::<SlotBuilds>().0 += 1;
         let kernel = cx
-            .global_mut::<PendingKernel>()
+            .global::<PendingKernel>()
             .0
-            .take()
+            .clone()
             .expect("the kernel sets PendingKernel before it prompts");
         let slot = cx.new(|cx| TrustedSlot { kernel, focus: cx.focus_handle() });
         handle.with_view(slot, window, cx)
@@ -200,7 +221,7 @@ fn region(
     color: Option<u32>,
     record: impl FnOnce(Hitbox) + 'static,
     on_down: impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static,
-) -> impl IntoElement {
+) -> gpui::AnyElement {
     canvas(
         move |_, window, _| {
             let hitbox = window.insert_hitbox(bounds, HitboxBehavior::BlockMouse);
@@ -223,6 +244,7 @@ fn region(
     )
     .absolute()
     .size_0()
+    .into_any_element()
 }
 
 fn trusted_layer(cfg: &KernelConfig, rec: Recorder, kernel: Entity<Kernel>) -> impl IntoElement {
@@ -235,6 +257,19 @@ fn trusted_layer(cfg: &KernelConfig, rec: Recorder, kernel: Entity<Kernel>) -> i
         },
         |_, _, _| {},
     ));
+    if cfg.label {
+        let b = label_rect();
+        layer = layer.child(
+            div()
+                .absolute()
+                .left(b.origin.x)
+                .top(b.origin.y)
+                .w(b.size.width)
+                .h(b.size.height)
+                .text_color(rgb(0xffffff))
+                .child("Approve serial write?"),
+        );
+    }
     if cfg.indicator {
         layer = layer.child(
             canvas(|_, _, _| {}, |_, _, window, _| {
@@ -285,14 +320,19 @@ impl Kernel {
 
     /// Builds the root view for a window. Use as the `build_root_view` of `open_window`.
     pub fn build(cfg: KernelConfig, window: &mut Window, cx: &mut App) -> Entity<Kernel> {
-        let mode = cfg.mode;
         let kernel = cx.new(|_| Kernel::new(cfg));
-        if mode == TrustedMode::PromptSlot {
+        Self::attach(&kernel, window, cx);
+        kernel
+    }
+
+    /// Puts the trusted layer into the window's prompt slot in [`TrustedMode::PromptSlot`].
+    /// Needs `install_prompt_builder` to have run for this App.
+    pub fn attach(kernel: &Entity<Kernel>, window: &mut Window, cx: &mut App) {
+        if kernel.read(cx).cfg.mode == TrustedMode::PromptSlot {
             cx.global_mut::<PendingKernel>().0 = Some(kernel.clone());
             // The receiver is dropped: the slot view never answers, it stays for the window's life.
             drop(window.prompt(PromptLevel::Info, "trusted surface", None, &["ok"], cx));
         }
-        kernel
     }
 
     fn emit(&self, value: Value) {
@@ -380,6 +420,7 @@ impl Kernel {
     pub fn snapshot(&self, window: &Window) -> Value {
         let probe = |b: Bounds<Pixels>| self.topmost_at(center(b), window);
         json!({
+            "marker": BUILD_MARKER,
             "mode": self.cfg.mode.name(),
             "attack": self.cfg.attack.name(),
             "trusted": self.trusted_rect().map(rect_json),
@@ -406,6 +447,8 @@ impl Kernel {
 
 impl Render for Kernel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Keeps the marker in this function, so the timed rebuild regenerates the view's code.
+        std::hint::black_box(BUILD_MARKER);
         *self.rec.borrow_mut() = Recorded::default();
         let rec = self.rec.clone();
         let mut root = div().size_full().relative().bg(rgb(BG));

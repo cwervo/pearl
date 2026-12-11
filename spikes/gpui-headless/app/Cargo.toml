@@ -4,6 +4,23 @@ version = "0.0.0"
 edition = "2024"
 publish = false
 
+# What a standalone gpui 0.3.0 app depends on: gpui itself (elements, windows, app) and
+# gpui_platform (the constructor for the OS platform). gpui_platform pulls gpui_platform_linux and
+# gpui_renderer_wgpu only when its x11 or wayland feature is on; without either it is headless only.
+[features]
+default = ["x11", "wayland"]
+x11 = ["gpui_platform/x11"]
+wayland = ["gpui_platform/wayland"]
+
 [dependencies]
+anyhow = "1"
 gpui = { version = "=0.3.0" }
-gpui_platform = { version = "=0.3.0", features = ["x11", "wayland"] }
+gpui_platform = { version = "=0.3.0" }
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde_json = "1"
+smallvec = "1"
+
+[dev-dependencies]
+gpui = { version = "=0.3.0", features = ["test-support"] }
+gpui_platform = { version = "=0.3.0", features = ["test-support"] }
+gpui_renderer_wgpu = { version = "=0.3.0" }

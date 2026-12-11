@@ -1,0 +1,18 @@
+{ "timeoutMinutes": 75, "entries": [
+  { "name": "default", "os": "ubuntu-24.04", "repeat": 3, "timeoutMinutes": 75, "env": {},
+    "why": "The whole battery with cold debug, incremental and release builds on a clean runner: authoritative build times, binary sizes and frame rates, three times for the spread across runner VMs." },
+  { "name": "frames-long", "os": "ubuntu-24.04", "repeat": 3, "timeoutMinutes": 60, "env": { "FRAMES": "3000", "BUILDS": "release", "WAYLAND": "0" },
+    "why": "3000 external frames instead of 300 steady the frame-interval p95 and show whether the atlas upload cost drifts over time (leaks, atlas growth)." },
+  { "name": "debuginfo-line-tables", "os": "ubuntu-24.04", "repeat": 2, "timeoutMinutes": 45, "env": { "DEV_DEBUG": "line-tables-only", "BUILDS": "debug,incremental", "PROFILE": "debug", "WAYLAND": "0" },
+    "why": "The incremental rebuild is mostly linking a binary with full debuginfo. Does line-tables-only bring it well inside the 60 s budget (BUILD-2)?" },
+  { "name": "debuginfo-none", "os": "ubuntu-24.04", "repeat": 2, "timeoutMinutes": 45, "env": { "DEV_DEBUG": "none", "BUILDS": "debug,incremental", "PROFILE": "debug", "WAYLAND": "0" },
+    "why": "Lower bound of the incremental rebuild and of the debug binary size with no debuginfo at all." },
+  { "name": "x11-only", "os": "ubuntu-24.04", "timeoutMinutes": 75, "env": { "APP_FEATURES": "x11", "WAYLAND": "0" },
+    "why": "What the Wayland backend costs in crates, build time and binary size; Pearl's CI path only needs X11." },
+  { "name": "wayland-only", "os": "ubuntu-24.04", "timeoutMinutes": 75, "env": { "APP_FEATURES": "wayland" },
+    "why": "The same for a Wayland-only build; the Xvfb probes are skipped, the no-display tests and the weston probe still run." },
+  { "name": "rust-stable", "os": "ubuntu-24.04", "timeoutMinutes": 75, "env": { "RUST_TOOLCHAIN": "stable", "BUILDS": "debug,incremental", "PROFILE": "debug", "WAYLAND": "0" },
+    "why": "Does gpui 0.3.0 build with whatever stable toolchain the runner image ships, or does the host have to pin a newer one?" },
+  { "name": "u22", "os": "ubuntu-22.04", "repeat": 2, "timeoutMinutes": 75, "env": {},
+    "why": "Mesa 23 lavapipe and an older Xvfb: does wgpu 31 still accept the software Vulkan driver on the older image, and how do the frame rates compare?" }
+] }

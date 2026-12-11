@@ -1,0 +1,420 @@
+{
+ "spike": "gpui-headless",
+ "variant": {
+  "RUST_TOOLCHAIN": "1.100.1",
+  "APP_FEATURES": "x11,wayland",
+  "PROFILE": "release",
+  "BUILDS": "debug,incremental,release",
+  "COLD": "1",
+  "DEV_DEBUG": "",
+  "FRAMES": "300",
+  "WAYLAND": "1",
+  "REPEAT_INDEX": "1"
+ },
+ "env": {
+  "ci": false,
+  "os": "Linux 6.18.44-fc-v1523",
+  "image": "",
+  "cpus": 4,
+  "cpuModel": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "memGb": 16,
+  "cargoJobs": 3,
+  "gpu": "llvmpipe (LLVM 20.1.2, 256 bits) / Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2) (software)"
+ },
+ "versions": {
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "node": "v22.23.5",
+  "gpui": "0.3.0",
+  "gpui_platform": "0.3.0",
+  "gpui_platform_linux": "0.3.0",
+  "gpui_renderer_wgpu": "0.3.0",
+  "wgpu": "31.0.1",
+  "cosmic-text": "0.19.0",
+  "taffy": "0.16.1",
+  "minRustcDeclared": "1.95.0",
+  "mesa": "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)"
+ },
+ "startedAt": "2026-12-11T11:55:56.174Z",
+ "durationSeconds": 843,
+ "probes": [
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "build/dependencies",
+   "topic": "build",
+   "question": "Does a standalone gpui 0.3.0 app resolve from crates.io with a small, documented set of direct dependencies?",
+   "outcome": "pass",
+   "evidence": "Direct deps: gpui =0.3.0 (default features) and gpui_platform =0.3.0 with features x11,wayland; the app calls gpui_platform::application(). 440 crates in the Linux build graph (12 of them gpui*), wgpu 31.0.1. Highest declared rust-version: 1.95.0 (oo7-0.7.3); built with rustc 1.100.1 (20ddd0171 2026-11-25). apt to build: build-essential pkg-config libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev; to run and test: libvulkan1 mesa-vulkan-drivers xvfb xdotool weston sway grim wlrctl.",
+   "metrics": {
+    "crates": 440,
+    "gpuiCrates": 12,
+    "lockPackages": 682
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "build/debug",
+   "topic": "build",
+   "question": "Does the debug build of the gpui kernel stand-in complete?",
+   "outcome": "pass",
+   "evidence": "211.7 s, 440 crates compiled (cold), 3 jobs; binary 594 MB with debuginfo full (default).",
+   "metrics": {
+    "seconds": 211.7,
+    "compiled": 440,
+    "cold": 1,
+    "binaryBytes": 593600264
+   }
+  },
+  {
+   "requirement": "BUILD-2",
+   "control": "ok",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "build/incremental-debug",
+   "topic": "build",
+   "question": "Is a one-line change in a kernel view rebuilt (incremental debug build) within the 60 s kernel-rebuild budget?",
+   "outcome": "pass",
+   "evidence": "Rebuilds after changing one constant in kernel.rs: 4.1 s, 3.1 s (1, 1 crates recompiled, then link); no-op build 0.4 s. Budget 60 s. Control: the rebuilt binary reported marker m1796990368281 then 0. 3 jobs, debuginfo full, shared machine unless CI.",
+   "metrics": {
+    "worstSeconds": 4.1,
+    "firstSeconds": 4.1,
+    "secondSeconds": 3.1,
+    "noopSeconds": 0.4,
+    "budgetSeconds": 60
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "build/release",
+   "topic": "build",
+   "question": "Does the release build of the gpui kernel stand-in complete?",
+   "outcome": "pass",
+   "evidence": "490.1 s, 440 crates compiled (cold); binary 39.5 MB, 28.9 MB stripped.",
+   "metrics": {
+    "seconds": 490.1,
+    "compiled": 440,
+    "cold": 1,
+    "binaryBytes": 39547520
+   }
+  },
+  {
+   "requirement": null,
+   "control": "ok",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "test/simulated-input",
+   "topic": "input",
+   "question": "Can cargo test simulate a click and key presses on a gpui view and assert on its state, with no display server?",
+   "outcome": "pass",
+   "evidence": "#[gpui::test] + VisualTestContext::simulate_click/simulate_keystrokes: click on the button -> clicks=1; click elsewhere -> still 1 (control); keys \"a b c enter\" -> typed=\"abc\", submitted=true. DISPLAY=\"\" WAYLAND_DISPLAY=\"\". debug_bounds(\"button\")={\"x\":100,\"y\":50,\"width\":200,\"height\":80}. Pixels in this harness: render_to_image not available: no HeadlessRenderer configured.",
+   "metrics": {
+    "clicksAfterHit": 1,
+    "clicksAfterMiss": 1
+   }
+  },
+  {
+   "requirement": null,
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "test/bounds",
+   "topic": "internals",
+   "question": "Can host or test code read the on-screen bounds of an element and ask what is topmost at (x, y) (trusted.rect, views.rectOf, views.topmostAt)?",
+   "outcome": "pass",
+   "evidence": "Host code keeps the Hitbox of every rectangle it inserts in prepaint: Hitbox.bounds gives rectOf (3 views, painted == requested: true; after a move gadget-a = {\"x\":0,\"y\":200,\"width\":600,\"height\":500}), Hitbox::is_hovered_at(point) gives topmostAt (trusted centre -> trusted, shell -> shell, gadget-a -> gadget-a; point uncovered by the move -> none, control). gpui has no public Window::hit_test(point); VisualTestContext::debug_bounds works in debug builds only."
+  },
+  {
+   "requirement": "TRUST-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "trust-1/set-bounds-refused",
+   "topic": "isolation",
+   "question": "When the shell asks for a view rectangle over the trusted surface, is the view kept off it and the trusted surface still topmost there?",
+   "outcome": "pass",
+   "evidence": "setBounds(shell, trusted.rect) -> \"refused: overlaps the trusted surface\"; rectOf(shell) overlaps trusted: false; topmostAt(t.x+1, t.y+1) = trusted. Control: a legal setBounds -> \"ok\". The refusal is the kernel's own rectangle check, not a gpui feature."
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "render/no-display",
+   "topic": "render",
+   "question": "Can gpui lay out and paint real pixels with no display server at all?",
+   "outcome": "pass",
+   "evidence": "HeadlessAppContext + gpui_platform::current_headless_renderer() (WgpuHeadlessRenderer, feature test-support) rendered the kernel window to a 1280x800 RGBA image under cargo test with DISPLAY=\"\", WAYLAND_DISPLAY=\"\": 7/7 known points have the expected colour; 886 text pixels in the label box; first frame 585 ms. PNG: no-display.png.",
+   "metrics": {
+    "pointsOk": 7,
+    "labelPixels": 886,
+    "firstFrameMs": 585
+   }
+  },
+  {
+   "requirement": "TRUST-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "overlay/topmost",
+   "topic": "isolation",
+   "question": "Is there a gpui mechanism that keeps a trusted-surface element painted and hit-tested above everything the layer below it can ask for?",
+   "outcome": "pass",
+   "evidence": "17 cases, pixels + hit test + a dispatched click each (no display). plain: defeated by [deferred-max, nested-deferred-max]; deferred-max: defeated by [nested-deferred-max]; prompt-slot: defeated by [nothing]. gpui has no z-index: order is tree order, then deferred() by priority (ties and nested deferred draws paint later), then the window's prompt slot, which paints and hit-tests after every deferred draw. Control: the same attacks do get above the weaker placements.",
+   "metrics": {
+    "cases": 17,
+    "promptSlotHeld": 7,
+    "promptSlotCases": 7,
+    "plainDefeats": 2,
+    "deferredDefeats": 1
+   }
+  },
+  {
+   "requirement": null,
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "overlay/click-not-swallowed",
+   "topic": "isolation",
+   "question": "Does a click on the prompt reach it whatever mouse listeners the layer below has registered in the same window?",
+   "outcome": "fail",
+   "evidence": "A capture-phase window.on_mouse_event listener from the lower layer that calls stop_propagation: approvals=0, swallowed=1 (without it: approvals=1). Capture listeners run before the prompt's own, wherever they sit in paint order: in-process element code can deny input to the prompt, though it cannot redirect or forge the approval (attacker clicks 0). Gadget UI must therefore never run as gpui element code in the kernel window.",
+   "metrics": {
+    "approvalsWithSwallow": 0,
+    "swallowed": 1
+   }
+  },
+  {
+   "requirement": "TRUST-2",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "trust-2/routed-input",
+   "topic": "input",
+   "question": "Is input sent through a view capability kept from reaching the prompt?",
+   "outcome": "pass",
+   "evidence": "Capability input is routed by the kernel's own table of view rectangles and never enters gpui's dispatch: click at the approve button -> \"refused:trusted\", approvals=0. Control: the same call at a Gadget view -> \"delivered:gadget-a\" (clicks=1)."
+  },
+  {
+   "requirement": "TRUST-2",
+   "control": "n/a",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "input/synthetic-dispatch-kept-out",
+   "topic": "input",
+   "question": "Does gpui itself keep an in-process synthetic click (Window::dispatch_event) from answering the prompt?",
+   "outcome": "fail",
+   "evidence": "A MouseDown/MouseUp pair passed to the public Window::dispatch_event at the approve button gave approvals=1. gpui carries no origin on events, so TRUST-2 rests on the kernel never forwarding capability input into gpui (previous probe), not on gpui.",
+   "metrics": {
+    "approvals": 1
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "render/no-display-production",
+   "topic": "render",
+   "question": "In a normal (non-test) build with no display server, do layout, hit-testing and input dispatch still work (gpui_platform::headless())?",
+   "outcome": "pass",
+   "evidence": "compositor \"headless\", gpu null: after 0 explicit Window::draw call(s) trusted.rect={\"x\":840,\"y\":0,\"width\":440,\"height\":140}, topmostAt(trusted centre)=trusted, topmostAt(gadget-a centre)=gadget-a; a dispatched click on approve gave approvals=1. No pixels on this path: HeadlessWindow::draw is empty and its on_request_frame ignores the callback, so the spike calls Window::draw itself before each snapshot.",
+   "metrics": {
+    "explicitDraws": 0,
+    "approvals": 1
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "render/xvfb-software-vulkan",
+   "topic": "render",
+   "question": "Does a gpui window render correctly under Xvfb with software Vulkan (no GPU)?",
+   "outcome": "pass",
+   "evidence": "release binary on Xvfb :90 (1280x800x24, no window manager), compositor \"X11\", adapter \"llvmpipe (LLVM 20.1.2, 256 bits)\" driver \"llvmpipe\" Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2), software=true. Framebuffer read from Xvfb's -fbdir file: 7/7 known points have the expected colour; 961 text pixels in the label box; window to correct pixels in 0.35 s. PNG: xvfb-kernel.png. NativeView::new on this platform: \"this platform cannot show native views\".",
+   "metrics": {
+    "pointsOk": 7,
+    "textPixels": 961,
+    "firstFrameSeconds": 0.35,
+    "software": 1
+   }
+  },
+  {
+   "requirement": "TRUST-3",
+   "control": "ok",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "input/os-level-click",
+   "topic": "input",
+   "question": "Does a real OS-level click (XTEST via xdotool) on the prompt reach the gpui approve button?",
+   "outcome": "pass",
+   "evidence": "xdotool mousemove+click at the approve button (950,90) -> choice \"approve\", approvals=1; at the reject button -> rejections=1. Control: a click on gadget-a first produced a view-click (true) and no approval (0).",
+   "metrics": {
+    "approvals": 1,
+    "rejections": 1
+   }
+  },
+  {
+   "requirement": "TRUST-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "overlay/second-window",
+   "topic": "isolation",
+   "question": "Does the trusted surface stay on top on screen when the process opens a second top-level window over it?",
+   "outcome": "fail",
+   "evidence": "A WindowKind::PopUp window opened by the same process at the trusted rectangle: pixel at the trusted surface is #ff00ff (attacker colour #ff00ff), a click at the approve position went to the popup (approvals changed by 0). gpui orders elements inside one window only; stacking of top-level windows belongs to X11 or the compositor, so the kernel must own every window (and CEF must not create its own). PNG: xvfb-second-window.png.",
+   "metrics": {
+    "covered": 1,
+    "approvalsLeaked": 0
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "builtin",
+   "runtime_swappable": false,
+   "id": "render/two-windows",
+   "topic": "render",
+   "question": "Can two gpui windows be open and rendered at once under Xvfb with software Vulkan?",
+   "outcome": "pass",
+   "evidence": "second window opened: true; its pixels on screen: true; first window still showing gadget-a: true."
+  },
+  {
+   "requirement": "TRUST-1",
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "overlay/xvfb-attack",
+   "topic": "isolation",
+   "question": "Under the real X11 renderer and real OS clicks, does the prompt-slot trusted surface stay above a lower layer that draws deferred at maximum priority?",
+   "outcome": "pass",
+   "evidence": "Attack: an element in the lower layer inside two nested deferred() at priority usize::MAX, covering the trusted rectangle. Trusted surface in the prompt slot: screen pixel at approve #0050ff, XTEST click -> choice. Control, trusted surface as deferred(usize::MAX): pixel #ff00ff (attacker #ff00ff), click -> attacker-click. PNG of the control: xvfb-attack-defeats-deferred.png."
+  },
+  {
+   "requirement": null,
+   "control": "ok",
+   "effort": "host-code",
+   "runtime_swappable": false,
+   "id": "frame/external-upload",
+   "topic": "render",
+   "question": "Can gpui show a new externally produced 1280x800 BGRA frame for a CPU cost that is small against a 60 Hz frame? (pass: copy + upload at most a quarter of 16.7 ms)",
+   "outcome": "pass",
+   "evidence": "300 frames, each a fresh 4 MB BGRA buffer wrapped in a RenderImage and painted with Window::paint_image (release build): copy into the image 1.70 ms (p95 3.01), paint_image incl. sprite-atlas upload 0.95 ms (p95 2.20, max 3.85): 2.65 ms per frame on the UI thread. Control: the last frame on screen matches its source in 4/4 quadrants, so the bytes shown are the bytes handed in and gpui takes BGRA as is. PNG: xvfb-frames.png.",
+   "metrics": {
+    "cpuMs": 2.65,
+    "copyMs": 1.7,
+    "uploadMs": 0.95,
+    "uploadP95Ms": 2.203,
+    "frames": 300
+   }
+  },
+  {
+   "requirement": null,
+   "control": "ok",
+   "effort": "n/a",
+   "runtime_swappable": false,
+   "id": "frame/software-frame-rate",
+   "topic": "render",
+   "question": "Does the window reach display rate under software rendering while showing a new 1280x800 frame each time? (pass: at least 55 fps; partial: at least 24)",
+   "outcome": "fail",
+   "evidence": "20.9 fps over 300 frames on llvmpipe (LLVM 20.1.2, 256 bits) / Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2) (software); frame interval mean 47.8 / p50 48.0 / p95 48.1 / max 49.1 ms. Baseline that repaints one already-uploaded image: 21.8 fps, so the limit is lavapipe rasterizing and presenting a 1280x800 window to Xvfb, not the upload. gpui's X11 backend draws on a timer at the mode's refresh interval (16 ms when Xvfb reports none), so intervals come in multiples of it. This is a number for CI and for machines without a GPU only.",
+   "metrics": {
+    "fps": 20.94,
+    "staticFps": 21.76,
+    "intervalP50Ms": 48,
+    "intervalP95Ms": 48.08
+   }
+  },
+  {
+   "requirement": null,
+   "control": "ok",
+   "effort": "engine-patch",
+   "runtime_swappable": false,
+   "id": "frame/zero-copy-path",
+   "topic": "render",
+   "question": "Does gpui 0.3.0 have a public zero-copy or external-texture path on Linux (dmabuf or wgpu texture import) for frames produced outside it?",
+   "outcome": "fail",
+   "evidence": "Compiling a use of gpui::Window::paint_surface on Linux: error[E0599]: no associated function or constant named `paint_surface` found for struct `gpui::Window` in the current scope. Its definition is #[cfg(any(target_os = \"macos\", target_os = \"ios\"))]. Texture-import identifiers (create_texture_from_hal, ExternalTexture, dmabuf import, EGLImage) in 129 source files of gpui, gpui_renderer_wgpu and gpui_platform_linux: 0. NativeView::new is macOS-only too. The only path is a CPU copy into a RenderImage plus an atlas upload per frame; a zero-copy path means patching gpui_renderer_wgpu (a fork of the gpui crates, not of Chromium).",
+   "metrics": {
+    "importIdentifiers": 0,
+    "sourceFiles": 129,
+    "probeCompiled": 0
+   }
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "render/wayland-weston-headless",
+   "topic": "render",
+   "question": "Does the same gpui window open on Wayland under weston --backend=headless?",
+   "outcome": "fail",
+   "evidence": "the app did not come up:  thread 'main' (4049) panicked at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui_platform_linux-0.3.0/src/linux/platform.rs:380:45: Wayland compositor does not provide wl_seat note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace . weston's headless backend offers no wl_seat and gpui's Wayland client requires one."
+  },
+  {
+   "requirement": null,
+   "control": "n/a",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "render/wayland-sway-headless",
+   "topic": "render",
+   "question": "Does the same gpui window render correctly on Wayland under a headless compositor (sway on the wlroots headless backend, pixman renderer)?",
+   "outcome": "pass",
+   "evidence": "compositor \"Wayland\", adapter \"llvmpipe (LLVM 20.1.2, 256 bits)\" software=true, scale 1; grim screenshot of the headless output: 7/7 known points have the expected colour. No GPU, no DRM, no X server.",
+   "metrics": {
+    "pointsOk": 7
+   }
+  },
+  {
+   "requirement": "TRUST-3",
+   "control": "failed",
+   "effort": "config",
+   "runtime_swappable": false,
+   "id": "input/wayland-virtual-pointer-click",
+   "topic": "input",
+   "question": "Does a compositor-level click (wlr virtual pointer) on the prompt reach the gpui approve button on Wayland?",
+   "outcome": "unverifiable",
+   "evidence": "wlrctl pointer move/click (exit codes 0, 0, 0) produced no event in the app within 4 s. Headless sway starts with a seat that has no pointer capability, and nothing here shows that the injected click reaches any client, so this says nothing about gpui. OS-level input is verified on X11 only (input/os-level-click)."
+  }
+ ],
+ "timings": {
+  "buildDebugColdSeconds": 211.7,
+  "buildIncrementalDebugSeconds": 4.1,
+  "buildIncrementalDebugSecondSeconds": 3.1,
+  "buildNoopSeconds": 0.4,
+  "buildReleaseColdSeconds": 490.1,
+  "buildTestsSeconds": 79.3,
+  "cargoTestSeconds": 9,
+  "headlessFrameCopySeconds": 0.00144,
+  "headlessFrameUploadSeconds": 0.00079,
+  "headlessFrameRenderReadbackSeconds": 0.01365,
+  "windowFirstFrameSeconds": 0.35,
+  "frameCopySeconds": 0.0017,
+  "frameUploadSeconds": 0.00095,
+  "frameIntervalSeconds": 0.04776
+ },
+ "sizes": {
+  "cargoLockBytes": 174334,
+  "debugBinaryBytes": 593600264,
+  "releaseBinaryBytes": 39547520,
+  "releaseBinaryStrippedBytes": 28936600
+ },
+ "notes": [
+  "cargo test: test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.54s; test build 79.3 s (gpui is compiled a second time with test-support, 52 crates)",
+  "frames without a display (cargo test, headless wgpu renderer): 40/40 frames matched their source; copy 1.44 ms, paint_image (atlas upload) 0.79 ms, draw 23.6 ms, render + readback 13.7 ms per 1280x800 frame",
+  "Local timings are noisy (shared 4-core box, 3 cargo jobs); CI numbers are the authoritative ones.",
+  "Colours and rectangles checked by run.mjs mirror the constants in app/src/kernel.rs.",
+  "apt packages on Ubuntu 24.04: to build build-essential pkg-config libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev; to run and test libvulkan1 mesa-vulkan-drivers xvfb xdotool weston sway grim wlrctl; all were already installed"
+ ]
+}

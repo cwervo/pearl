@@ -1,0 +1,8 @@
+{ "timeoutMinutes": 345, "entries": [
+  { "name": "default", "os": "ubuntu-24.04", "env": {},
+    "why": "The baseline: -lite tarball, ninja, no cache. Step counts, the overlay check and about 4.5 h of content_shell compile to extrapolate from. run.sh stops itself at 5 h 15 min." },
+  { "name": "ccache", "os": "ubuntu-24.04", "env": { "COMPILER_CACHE": "ccache" },
+    "why": "The same job with ccache wrapping clang: cold overhead against the baseline, cache bytes per object, and the hit rate when 1500 objects are deleted and rebuilt. Says whether actions/cache could carry a warm cache between jobs." },
+  { "name": "gclient-siso", "os": "ubuntu-24.04", "env": { "CHROMIUM_SOURCE": "gclient", "BUILD_TOOL": "siso" },
+    "why": "The path the SPEC assumes: a gclient checkout (sync time, bytes and disk against the tarball) built by Siso in offline mode. Falls back to the tarball if gclient fails, so the job still yields the Siso sample." }
+] }

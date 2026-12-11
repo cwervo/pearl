@@ -9,3 +9,13 @@ source_set("gadget") {
   ]
   deps = [ "//base" ]
 }
+
+# A tiny executable on the kernel stub. The spike builds it (it needs all of //base) to time a real
+# compile-and-link kernel rebuild long before content_shell itself could finish (BUILD-2).
+executable("gadget_probe") {
+  sources = [ "gadget_probe_main.cc" ]
+  deps = [
+    ":gadget",
+    "//base",
+  ]
+}

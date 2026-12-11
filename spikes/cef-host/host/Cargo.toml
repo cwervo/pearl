@@ -8,8 +8,14 @@ publish = false
 name = "pearl-cef-host"
 path = "src/main.rs"
 
+[features]
+default = []
+linux-x11 = ["cef/linux-x11"]
+accelerated_osr = ["cef/accelerated_osr"]
+
 [dependencies]
 cef = { version = "=158.1.0", default-features = false, features = ["sandbox"] }
+serde_json = "1"
 
 [profile.release]
 opt-level = 2
