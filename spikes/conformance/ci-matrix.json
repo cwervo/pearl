@@ -1,0 +1,3 @@
+{ "timeoutMinutes": 20, "entries": [
+  { "name": "none", "env": { "PEARL_BACKEND": "none" }, "why": "Baseline scorecard: every requirement, red, with the reason. Each future backend adds an entry here." }
+] }

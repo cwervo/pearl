@@ -1,10 +1,11 @@
-# Overnight information battery. Each job records data as JSON and uploads it as an artifact;
-# nothing here gates merges. See spikes/README.md for what each job measures.
+# Information battery. Every spikes/<name>/ci-matrix.json becomes a set of jobs; each job runs that spike's run.sh with
+# the entry's knobs and uploads results.json, summary.md and logs as an artifact. Nothing here gates merges: a job is red
+# only when a spike could not run at all. Collect the data with ci/battery/scrape.sh. See spikes/README.md.
 name: battery
 on:
   push:
     branches: ['ac/**']
-    paths: ['.github/workflows/battery.yml', 'spikes/**', 'ci/battery/**']
+    paths: ['.github/workflows/battery.yml', 'ci/battery/**', 'spikes/**', '!spikes/chromium-build-probe/**', '!spikes/**/*.md', '!spikes/**/results/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,7 +30,7 @@ jobs:
             grep -m1 'model name' /proc/cpuinfo
             ls /dev/fuse /dev/kvm /dev/dri 2>&1
             which Xvfb xvfb-run xdotool vulkaninfo fusermount3 mold clang cargo node 2>&1
-            cargo --version; node --version; clang --version | head -1
+            cargo --version; rustc --version; node --version; clang --version | head -1
             echo '```'
           } | tee out/runner-info.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -37,3 +38,39 @@ jobs:
         with:
           name: runner-info-${{ matrix.os }}
           path: out
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        run: node ci/battery/plan.mjs --except chromium-build-probe
+  spike:
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    name: ${{ matrix.spike }} / ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.jobTimeout }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run ${{ matrix.spike }} (${{ matrix.name }})
+        timeout-minutes: ${{ matrix.timeout }}
+        env:
+          SPIKE_ENV: ${{ matrix.env }}
+          SPIKE: ${{ matrix.spike }}
+        run: OUT_DIR="$RUNNER_TEMP/out" bash ci/battery/run-spike.sh "$SPIKE" "$SPIKE_ENV"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spike-${{ matrix.spike }}-${{ matrix.name }}
+          path: ${{ runner.temp }}/out
+          include-hidden-files: true
+          retention-days: 30

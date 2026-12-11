@@ -1,0 +1,5 @@
+{ "timeoutMinutes": 40, "entries": [
+  { "name": "u24", "os": "ubuntu-24.04", "repeat": 6, "env": { "RUNS": "8" }, "why": "Spread of the PERF numbers across runner VMs; six jobs land on different hosts." },
+  { "name": "u22", "os": "ubuntu-22.04", "repeat": 3, "env": { "RUNS": "8" }, "why": "The same on the older image and kernel." },
+  { "name": "u24-long", "os": "ubuntu-24.04", "repeat": 2, "env": { "RUNS": "4", "BENCH_N": "20000" }, "why": "Longer samples steady the 99th percentile." }
+] }

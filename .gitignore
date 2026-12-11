@@ -1,2 +1,4 @@
 node_modules/
 *.log
+battery-out/
+battery-data/
